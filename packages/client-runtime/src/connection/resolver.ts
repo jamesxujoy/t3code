@@ -9,11 +9,7 @@ import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as HttpClient from "effect/http/HttpClient";
 
-import {
-  appendClientAnalyticsParams,
-  currentClientAnalyticsParams,
-  rpcSocketUrl,
-} from "../authorization/remote.ts";
+import { appendClientConnectionParams, rpcSocketUrl } from "../authorization/remote.ts";
 import * as RemoteEnvironmentAuthorization from "../authorization/service.ts";
 import * as ClientCapabilities from "../platform/capabilities.ts";
 import {
@@ -85,7 +81,7 @@ const makePrimaryBroker = Effect.fn("clientRuntime.connection.broker.makePrimary
     const bearerToken = yield* auth.bearerToken;
     if (Option.isNone(bearerToken)) {
       const url = rpcSocketUrl(target.wsBaseUrl);
-      yield* appendClientAnalyticsParams(url, presentation.metadata, "direct");
+      appendClientConnectionParams(url, presentation.metadata, "direct");
       return {
         environmentId: target.environmentId,
         label: target.label,
@@ -305,9 +301,7 @@ export const make = Effect.gen(function* () {
         actual: descriptor.environmentId,
       });
     }
-    // The descriptor fetch takes time, and the user can turn telemetry off during it.
-    const socketUrl = yield* currentClientAnalyticsParams(prepared.socketUrl);
-    return { prepared: { ...prepared, socketUrl }, descriptor };
+    return { prepared, descriptor };
   });
 
   const prepare = Effect.fn("clientRuntime.connection.broker.prepare")(function* (

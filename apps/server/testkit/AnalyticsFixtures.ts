@@ -4,7 +4,7 @@ import * as Stream from "effect/Stream";
 
 import { AnalyticsService } from "../src/telemetry/AnalyticsService.ts";
 
-/** Record events in tests without reading an install ID or starting a delivery loop. */
+/** Record events in tests that the real service drops. */
 export const makeTestAnalytics = (
   record: AnalyticsService["Service"]["record"] = () => Effect.succeed(false),
 ) =>
@@ -14,9 +14,6 @@ export const makeTestAnalytics = (
     setTier: () => Effect.die("Unexpected telemetry change"),
     record,
     recordError: () => Effect.succeed(false),
-    flush: Effect.void,
-    recordOwners: () => Effect.void,
-    watchOwners: () => Effect.void,
   });
 
 export const layerTestAnalytics = Layer.succeed(AnalyticsService, makeTestAnalytics());

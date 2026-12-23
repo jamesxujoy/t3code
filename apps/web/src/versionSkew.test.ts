@@ -9,12 +9,12 @@ const MISMATCH_HINT =
 
 describe("versionSkew", () => {
   it("updates only the proven install and safely quotes its paths", () => {
-    expect(manualServerUpdateCommand("0.0.45", { kind: "npm-global", prefix: "/opt/node" })).toBe(
-      "npm install --global --prefix '/opt/node' t3@0.0.45",
-    );
-    expect(
-      manualServerUpdateCommand("0.0.45", { kind: "npm-global", prefix: "/opt/maria's node" }),
-    ).toBe("npm install --global --prefix '/opt/maria'\\''s node' t3@0.0.45");
+    // npm's `t3` is the upstream build, so those installs move to this repository's script.
+    for (const installation of [undefined, { kind: "npm-global", prefix: "/opt/node" }] as const) {
+      expect(manualServerUpdateCommand("0.0.45", installation)).toBe(
+        "curl -fsSL https://raw.githubusercontent.com/jamesxujoy/t3code/main/scripts/install.sh | T3CODE_VERSION=0.0.45 sh",
+      );
+    }
     expect(
       manualServerUpdateCommand("0.0.45", {
         kind: "t3-launcher",

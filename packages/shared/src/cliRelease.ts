@@ -3,8 +3,13 @@ import * as Schema from "effect/Schema";
 
 import { compareSemverVersions } from "./semver.ts";
 
-const CLI_RELEASE_REPOSITORY = "pingdotgg/t3code";
+/** GitHub repository that updates, installs and download links come from. Keep scripts/install.sh,
+ * scripts/install.ps1 and scripts/npm-launcher/t3.mjs on the same one. */
+export const CLI_RELEASE_REPOSITORY = "jamesxujoy/t3code";
 export const CLI_RELEASES_PAGE_URL = `https://github.com/${CLI_RELEASE_REPOSITORY}/releases`;
+const INSTALL_SCRIPT_BASE_URL = `https://raw.githubusercontent.com/${CLI_RELEASE_REPOSITORY}/main/scripts`;
+export const CLI_INSTALL_SH_URL = `${INSTALL_SCRIPT_BASE_URL}/install.sh`;
+export const CLI_INSTALL_PS1_URL = `${INSTALL_SCRIPT_BASE_URL}/install.ps1`;
 export const CLI_RELEASE_CHECKSUMS_FILE = "SHA256SUMS";
 export const CLI_RELEASE_BASE_URL_ENV = "T3CODE_RELEASE_BASE_URL";
 
@@ -104,9 +109,7 @@ export function desktopUpdateChannelOf(version: string): "latest" | "nightly" {
 }
 
 export function desktopDownloadPage(channel: "latest" | "nightly"): string {
-  return channel === "nightly"
-    ? "https://t3.codes/download?channel=nightly"
-    : "https://t3.codes/download";
+  return channel === "nightly" ? CLI_RELEASES_PAGE_URL : `${CLI_RELEASES_PAGE_URL}/latest`;
 }
 
 /**
@@ -158,6 +161,13 @@ export function newestCliReleaseVersion(
     if (cliReleaseChannelOf(version) === channel) return version;
   }
   return undefined;
+}
+
+/** Shell command that installs exactly `version` of the CLI from this repository's releases. */
+export function cliInstallVersionCommand(version: string, platform?: NodeJS.Platform): string {
+  return platform === "win32"
+    ? `$env:T3CODE_VERSION='${version}'; irm ${CLI_INSTALL_PS1_URL} | iex`
+    : `curl -fsSL ${CLI_INSTALL_SH_URL} | T3CODE_VERSION=${version} sh`;
 }
 
 const NpmReleaseMigrationManifest = Schema.Struct({

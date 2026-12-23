@@ -2116,6 +2116,17 @@ function OpenCommandPaletteDialog(props: {
     },
   });
 
+  actionItems.push({
+    kind: "action",
+    value: "action:bots",
+    searchTerms: ["bots", "bot", "companion", "assistant", "memory", "new bot"],
+    title: gt`Open bots`,
+    icon: <BotIcon className={ITEM_ICON_CLASS} />,
+    run: async () => {
+      await navigate({ to: "/bots" });
+    },
+  });
+
   if (workflowsReachable) {
     actionItems.push({
       kind: "action",

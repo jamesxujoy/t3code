@@ -594,6 +594,25 @@ export const ProjectCreateNewResult = Schema.Struct({
 });
 export type ProjectCreateNewResult = typeof ProjectCreateNewResult.Type;
 
+export const BotCreateInput = Schema.Struct({
+  name: TrimmedNonEmptyString.check(Schema.isMaxLength(80)),
+  /** Who the bot is and what it does. Without it, the bot asks in its first thread. */
+  purpose: Schema.optional(TrimmedString.check(Schema.isMaxLength(8_000))),
+});
+export type BotCreateInput = typeof BotCreateInput.Type;
+
+export const BotCreateResult = Schema.Struct({
+  projectId: ProjectId,
+  workspaceRoot: TrimmedNonEmptyString,
+});
+export type BotCreateResult = typeof BotCreateResult.Type;
+
+export const BotOpenHomeInput = Schema.Struct({ projectId: ProjectId });
+export type BotOpenHomeInput = typeof BotOpenHomeInput.Type;
+
+export const BotOpenHomeResult = Schema.Struct({ threadId: ThreadId });
+export type BotOpenHomeResult = typeof BotOpenHomeResult.Type;
+
 export const ProjectCreateFromThreadInput = Schema.Struct({
   threadId: ThreadId,
 });

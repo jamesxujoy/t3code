@@ -1,3 +1,4 @@
+import { botNameLookupAtom } from "../../state/bots";
 import { useMessages, msg, plural, part } from "gt-react";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 
@@ -139,7 +140,11 @@ export function useMultipleModelSend(input: MultipleModelSendInput) {
       const context = buildOutgoingMessageContext(
         boundAttachmentIds(attachments, attachmentsSnapshot),
       );
-      const title = deriveComposerSendTitle(sendSnapshot, m);
+      const title = deriveComposerSendTitle(
+        sendSnapshot,
+        m,
+        appAtomRegistry.get(botNameLookupAtom(environmentId)),
+      );
       clearComposerDraftContent(composerDraftTarget);
       if (currentRouteThreadKeyRef.current === routeThreadKey) {
         promptRef.current = "";

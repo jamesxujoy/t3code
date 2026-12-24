@@ -1,3 +1,4 @@
+import * as BotMentions from "../bots/BotMentions.ts";
 import { graphemePrefix } from "@t3tools/shared/graphemes";
 import { resolveProjectSettings } from "@t3tools/shared/projectSettings";
 import { isAttachmentOnlyBootstrapPrompt } from "@t3tools/shared/composerContextReferences";
@@ -83,6 +84,7 @@ const make = Effect.gen(function* () {
   const projects = yield* ProjectStore.ProjectStoreV2;
   const serverSettings = yield* ServerSettings.ServerSettingsService;
   const textGeneration = yield* TextGeneration.TextGeneration;
+  const botMentions = yield* BotMentions.BotMentions;
   const fileSystem = yield* FileSystem.FileSystem;
 
   const complete = (input: {
@@ -224,7 +226,7 @@ const make = Effect.gen(function* () {
         (yield* fileSystem.exists(worktreePath).pipe(Effect.orElseSucceed(() => false)));
       const result = yield* textGeneration.generateThreadTitle({
         cwd: worktreeExists ? worktreePath : project.value.workspaceRoot,
-        message: context.message,
+        message: yield* botMentions.withNames(context.message),
         projectTitle: project.value.title,
         attachments: context.attachments,
         ...(input.kind.type === "regenerate" ? { previousTitle: projection.thread.title } : {}),

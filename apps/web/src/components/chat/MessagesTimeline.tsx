@@ -1962,6 +1962,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
                 ref={minimapRef}
                 scrollNode={timelineScrollNode}
                 items={minimapItems}
+                environmentId={activeThreadEnvironmentId}
                 hasPersistentGutter={minimapHasPersistentGutter}
                 hitStrip={minimapHitStrip}
                 stripMap={minimapStripMap}

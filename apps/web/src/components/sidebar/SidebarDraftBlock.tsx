@@ -1,3 +1,5 @@
+import { useAtomValue } from "@effect/atom-react";
+import { botNameLookupAtom } from "~/state/bots";
 import { discardComposerDraft } from "../../lib/discardComposerDraft";
 import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import type { ContextMenuSource } from "@t3tools/contracts/ipc";
@@ -147,6 +149,7 @@ const SidebarDraftRow = memo(function SidebarDraftRow(props: {
   const composer = props.composer ?? EMPTY_COMPOSER_PARTS;
   const gt = useGT();
   const resolve = useMessages();
+  const botName = useAtomValue(botNameLookupAtom(props.project?.environmentId ?? null));
   const terminalLabels = terminalContextDisplayLabels(composer.terminalContexts, resolve);
   const promptPreview =
     assistantCitationsToPlainText(
@@ -158,6 +161,7 @@ const SidebarDraftRow = memo(function SidebarDraftRow(props: {
               ? terminalLabels.get(occurrence.contextId)
               : undefined) ?? occurrence.label,
         ),
+        botName,
       ),
     )
       .trim()

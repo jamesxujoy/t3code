@@ -1,3 +1,5 @@
+import { useAtomValue } from "@effect/atom-react";
+import { botNameLookupAtom } from "~/state/bots";
 import type { ProviderMentionSkill } from "@t3tools/client-runtime/providerSkills";
 import { copySnapshot as copySnapshotToClipboard } from "./copySnapshot";
 import { InlineAudioPreview } from "../files/InlineAudioPreview";
@@ -828,6 +830,7 @@ function UserTimelineRow({
     resolvedContext.text,
     (reference) => reference.label,
   );
+  const botName = useAtomValue(botNameLookupAtom(ctx.activeThreadEnvironmentId));
   const promptLink = promptLinkFor(plainText, ctx.activeThreadEnvironmentId);
   const foldSummary = folded
     ? composerFileLinksToPlainText(
@@ -835,6 +838,7 @@ function UserTimelineRow({
           .split(/\r?\n/)
           .find((line) => line.trim().length > 0)
           ?.trim() ?? "",
+        botName,
       ).trim()
     : "";
   const mediaCopyRecords = mediaOnly

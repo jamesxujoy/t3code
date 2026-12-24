@@ -1676,6 +1676,7 @@ export function optimisticMessageAttachments(
 export function deriveComposerSendTitle(
   snapshot: ComposerSendSnapshot,
   resolve: MessageResolver = mSource,
+  nameOf?: (path: string) => string | undefined,
 ) {
   const terminalLabels = terminalContextDisplayLabels(snapshot.terminalContexts, resolve);
   const text = replaceComposerContextReferences(snapshot.messageText, (reference) => {
@@ -1698,7 +1699,7 @@ export function deriveComposerSendTitle(
     previewAnnotation ? previewAnnotationContextLabel(previewAnnotation, resolve) : undefined,
   ];
   return deriveThreadTitleSeed(
-    { text, attachments: snapshot.attachments, fallbackLabels },
+    { text, attachments: snapshot.attachments, fallbackLabels, nameOf },
     resolve,
   );
 }

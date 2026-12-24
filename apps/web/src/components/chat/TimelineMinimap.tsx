@@ -1,3 +1,6 @@
+import { useAtomValue } from "@effect/atom-react";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { botNameLookupAtom } from "~/state/bots";
 import { resolveTimelineMinimapPreview, type TimelineMinimapItem } from "./timelineMinimapItems";
 import {
   useImperativeHandle,
@@ -51,6 +54,7 @@ export function TimelineMinimap({
   hasPersistentGutter,
   hitStrip: { left: hitStripLeft, width: hitStripWidth },
   items,
+  environmentId,
   stripMap,
   onSelect,
 }: {
@@ -63,6 +67,7 @@ export function TimelineMinimap({
     step(direction: "previous" | "next"): boolean;
   }>;
   items: ReadonlyArray<TimelineMinimapItem>;
+  environmentId: EnvironmentId | null;
   stripMap: Map<string, HTMLSpanElement>;
   onSelect: (item: TimelineMinimapItem) => void;
 }) {
@@ -106,6 +111,7 @@ export function TimelineMinimap({
     activeIndex !== null && activeIndex < items.length ? activeIndex : null;
   const activeItem = resolveTimelineMinimapPreview(
     resolvedActiveIndex === null ? null : (items[resolvedActiveIndex] ?? null),
+    useAtomValue(botNameLookupAtom(environmentId)),
   );
   const navigationInteractive =
     resolveTimelineMinimapNavigationInteractive(hitStripWidth) && !passThrough;

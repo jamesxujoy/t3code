@@ -3,6 +3,7 @@ import {
   collectAssistantCitations,
   splitsSurrogatePair,
 } from "@t3tools/shared/assistantCitations";
+import { composerFileLinksToPlainText } from "@t3tools/shared/composerInlineTokens";
 import { GITHUB_ALERT_MARKER } from "@t3tools/shared/markdownGithubAlerts";
 import { scriptNumber } from "@t3tools/shared/scriptNumber";
 import { parseThreadLinkHref } from "@t3tools/shared/threadLinks";
@@ -249,12 +250,16 @@ function userMessagePreview(text: string) {
 
 export function resolveTimelineMinimapPreview(
   item: TimelineMinimapItem | null,
+  nameOf?: (path: string) => string | undefined,
 ): TimelineMinimapItem | null {
   return item === null
     ? null
     : {
         ...item,
-        userText: item.userText === null ? null : userMessagePreview(item.userText),
+        userText:
+          item.userText === null
+            ? null
+            : userMessagePreview(composerFileLinksToPlainText(item.userText, nameOf)),
         assistantText: markdownMinimapPreview(item.assistantText),
       };
 }

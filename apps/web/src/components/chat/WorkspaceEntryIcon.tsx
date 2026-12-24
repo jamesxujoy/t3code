@@ -1,7 +1,9 @@
+import { useAtomValue } from "@effect/atom-react";
+import { botAtPathAtom } from "~/state/bots";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { formatAttachmentSize } from "@t3tools/client-runtime/state/attachments";
 import { useFormattingLocale } from "~/i18n/I18nProvider";
-import { useMessages } from "gt-react";
+import { T, useMessages } from "gt-react";
 
 import { useFileMetadata } from "../../hooks/useFileMetadata";
 import { TooltipPath } from "../ui/tooltip";
@@ -33,6 +35,9 @@ export function WorkspaceEntryTooltip(props: {
   const metadata = useFileMetadata(props.environmentId, props.path, props.cwd);
   const messages = useMessages();
   const locale = useFormattingLocale();
+  const bot = useAtomValue(botAtPathAtom(`${props.environmentId ?? ""}\u0000${props.path}`));
+  // The folder a bot lives in says nothing about it.
+  if (bot) return <T>Bot</T>;
   return (
     <>
       <TooltipPath>{props.label ?? props.path}</TooltipPath>

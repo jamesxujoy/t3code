@@ -1,3 +1,5 @@
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { FileTagChipContent } from "./FileTagChip";
 import "../../composer-markdown-math";
 import { isProviderSkillUserInvocable } from "@t3tools/client-runtime/providerSkills";
 import type { ServerProviderSkill } from "@t3tools/contracts/server";
@@ -67,6 +69,7 @@ export function CollapsedComposerPromptPreview(props: {
   skills: ReadonlyArray<ServerProviderSkill>;
   contextRecords: ComposerDraftContextRecords;
   theme: Theme;
+  environmentId?: EnvironmentId | null;
 }) {
   return renderSegments(props, useMessages());
 }
@@ -98,12 +101,15 @@ function renderSegments(
         );
       case "mention":
         return (
-          <ContextChipShell
-            key={key}
-            kind="mention"
-            icon={<PierreEntryIcon pathValue={segment.path} kind="file" theme={props.theme} />}
-            label={fileDisplayName(segment.path)}
-          />
+          <ContextChip key={key} kind="mention">
+            <FileTagChipContent
+              icon={<PierreEntryIcon pathValue={segment.path} kind="file" theme={props.theme} />}
+              path={segment.path}
+              label={fileDisplayName(segment.path)}
+              theme={props.theme}
+              environmentId={props.environmentId}
+            />
+          </ContextChip>
         );
       case "context-reference": {
         const entry = resolvedContextRecord(props.contextRecords, segment.kind, segment.contextId);

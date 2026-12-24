@@ -1,3 +1,5 @@
+import type { ProjectFaviconProject } from "./ProjectFavicon";
+import { ProjectPathText } from "./ProjectPathText";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type { EnvironmentMachineKind } from "@t3tools/contracts/environment";
 import { groupIconFallbacks } from "@t3tools/client-runtime/state/project-grouping";
@@ -89,7 +91,7 @@ export function buildProjectSearchItems(
       ) : (
         <ProjectLocationDescription
           location={input.locationByEnvironmentId.get(project.environmentId)}
-          workspaceRoot={project.workspaceRoot}
+          project={project}
         />
       );
     },
@@ -120,7 +122,7 @@ export function buildNewThreadInProjectItems(
     renderDescription: (project) => (
       <ProjectLocationDescription
         location={input.locationByEnvironmentId.get(project.environmentId)}
-        workspaceRoot={project.workspaceRoot}
+        project={project}
         current={input.currentProjectKey === `${project.environmentId}:${project.id}`}
       />
     ),
@@ -132,7 +134,7 @@ export function buildNewThreadInProjectItems(
 
 function ProjectLocationDescription(props: {
   readonly location: CommandPaletteProjectLocation | undefined;
-  readonly workspaceRoot: string;
+  readonly project: ProjectFaviconProject;
   readonly current?: boolean;
 }) {
   const gt = useGT();
@@ -165,7 +167,7 @@ function ProjectLocationDescription(props: {
       </span>
       <CommandPaletteMetaDot />
       <span dir="ltr" className="min-w-0 flex-1 truncate">
-        {props.workspaceRoot}
+        <ProjectPathText project={props.project} />
       </span>
     </span>
   );

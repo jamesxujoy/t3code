@@ -29,8 +29,13 @@ export class BotMentions extends Context.Reference<{
     message: { readonly text: string; readonly createdBy: string },
     text: string,
   ) => Effect.Effect<string>;
+  /** Replaces each link to a bot with its name, for a model that only reads the text. */
+  readonly withNames: (text: string) => Effect.Effect<string>;
 }>("t3/bots/BotMentions", {
-  defaultValue: () => ({ withInstructions: (_message, text) => Effect.succeed(text) }),
+  defaultValue: () => ({
+    withInstructions: (_message, text) => Effect.succeed(text),
+    withNames: Effect.succeed,
+  }),
 }) {}
 
 export const layer = Layer.effect(
@@ -42,18 +47,46 @@ export const layer = Layer.effect(
     const serverSettings = yield* ServerSettings.ServerSettingsService;
     const root = resolveBotsRoot(path, config.baseDir);
 
+    // The added newline ends a mention that closes the text.
+    const mentionsIn = (text: string) =>
+      collectComposerInlineTokens(`${text}\n`).flatMap((token) => {
+        if (token.type !== "mention" || !path.isAbsolute(token.value)) return [];
+        const folder = path.resolve(token.value);
+        return path.dirname(folder) === root
+          ? [{ folder, start: token.start, end: token.end }]
+          : [];
+      });
+
+    const withNames = Effect.fn("BotMentions.withNames")(
+      function* (text: string) {
+        const mentions = mentionsIn(text);
+        if (mentions.length === 0) return text;
+        const bots = yield* projects.list({
+          workspaceRoots: [...new Set(mentions.map((mention) => mention.folder))],
+        });
+        let result = "";
+        let cursor = 0;
+        for (const { folder, start, end } of mentions) {
+          const bot = bots.find((candidate) => candidate.workspaceRoot === folder);
+          if (bot === undefined) continue;
+          result += text.slice(cursor, start) + bot.title;
+          cursor = end;
+        }
+        return result + text.slice(cursor);
+      },
+      (effect, text) =>
+        effect.pipe(
+          Effect.catchCause((cause) =>
+            Effect.logWarning("Could not name mentioned bots", cause).pipe(Effect.as(text)),
+          ),
+        ),
+    );
+
     const withInstructions = Effect.fn("BotMentions.withInstructions")(
       function* (message: { readonly text: string; readonly createdBy: string }, text: string) {
         // A slash command would take the instructions as its arguments.
         if (message.createdBy !== "user" || message.text.trimStart().startsWith("/")) return text;
-        // The newline ends a mention that closes the message.
-        const folders = new Set(
-          collectComposerInlineTokens(`${message.text}\n`).flatMap((token) => {
-            if (token.type !== "mention" || !path.isAbsolute(token.value)) return [];
-            const folder = path.resolve(token.value);
-            return path.dirname(folder) === root ? [folder] : [];
-          }),
-        );
+        const folders = new Set(mentionsIn(message.text).map((mention) => mention.folder));
         if (folders.size === 0) return text;
         const bots = yield* projects.list({ workspaceRoots: [...folders] });
         if (bots.length === 0) return text;
@@ -79,6 +112,6 @@ export const layer = Layer.effect(
           ),
         ),
     );
-    return { withInstructions };
+    return { withInstructions, withNames };
   }),
 );

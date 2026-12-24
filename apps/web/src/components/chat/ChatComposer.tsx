@@ -5189,6 +5189,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                       skills={selectedProviderSkills}
                       contextRecords={composerContextRecords}
                       theme={resolvedTheme}
+                      environmentId={environmentId}
                     />
                   ) : showProviderUnavailable ? (
                     gt`Enable a provider in Settings`

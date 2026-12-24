@@ -420,14 +420,21 @@ export function restoreTrailingTokenSpace(
   return !endsInToken(text) && endsInToken(`${text} `) ? `${text} ` : text;
 }
 
-/** Shows each `@`-file link by its file name, as its composer chip does, for one-line previews. */
-export function composerFileLinksToPlainText(text: string): string {
+/**
+ * Shows each `@`-file link by its file name, as its composer chip does, for one-line previews.
+ * `nameOf` names the paths whose chip shows something else, such as a bot's folder.
+ */
+export function composerFileLinksToPlainText(
+  text: string,
+  nameOf?: (path: string) => string | undefined,
+): string {
   let result = "";
   let cursor = 0;
   // The composer reads a link as a mention only before whitespace, so one may end the text.
   for (const token of collectMentionTokens(`${text} `)) {
     if (!token.source.startsWith("[")) continue;
-    result += text.slice(cursor, token.start) + fileBasename(token.value);
+    result +=
+      text.slice(cursor, token.start) + (nameOf?.(token.value) ?? fileBasename(token.value));
     cursor = token.end;
   }
   return result + text.slice(cursor);

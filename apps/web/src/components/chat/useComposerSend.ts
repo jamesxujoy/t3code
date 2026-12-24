@@ -1,3 +1,4 @@
+import { botNameLookupAtom } from "../../state/bots";
 import * as Equal from "effect/Equal";
 import { type M, useMessages, msg } from "gt-react";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
@@ -785,7 +786,11 @@ export function useComposerSend(input: ComposerSendInput) {
               })),
             }),
           }),
-          titleSeed: deriveComposerSendTitle(snapshot, m),
+          titleSeed: deriveComposerSendTitle(
+            snapshot,
+            m,
+            appAtomRegistry.get(botNameLookupAtom(environmentId)),
+          ),
         });
       }).finally(() => {
         sendInFlightRef.current = false;
@@ -1596,7 +1601,11 @@ export function useComposerSend(input: ComposerSendInput) {
     clearComposerDraftContent(composerDraftTarget, { keepSavedUntil: messageSent.promise });
     writeToEditor("");
 
-    const title = deriveComposerSendTitle(sendSnapshot, m);
+    const title = deriveComposerSendTitle(
+      sendSnapshot,
+      m,
+      appAtomRegistry.get(botNameLookupAtom(environmentId)),
+    );
     const threadCreateModelSelection = createModelSelection(
       ctxSelectedModelSelection.instanceId,
       ctxSelectedModel || activeProjectDefaultModelSelection?.model || DEFAULT_MODEL,

@@ -1,3 +1,4 @@
+import { ProjectPathText } from "../ProjectPathText";
 import { useAtomValue } from "@effect/atom-react";
 import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
 import { scopeProjectRef } from "@t3tools/client-runtime/environment";
@@ -259,7 +260,7 @@ function ThreadWorkspaceDialog({ request }: { readonly request: ThreadWorkspaceD
                         <span dir={textDirection(project.title)}>{project.title}</span>
                       </span>
                       <span className="block break-all font-mono text-xs text-muted-foreground">
-                        {project.workspaceRoot}
+                        <ProjectPathText project={project} />
                       </span>
                     </span>
                   </label>

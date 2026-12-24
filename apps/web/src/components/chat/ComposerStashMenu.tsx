@@ -1,3 +1,4 @@
+import { botNameLookupAtom } from "~/state/bots";
 import { useAtomValue } from "@effect/atom-react";
 import { composerModelMentionsToPlainText } from "@t3tools/client-runtime/composer-model-mentions";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
@@ -69,12 +70,14 @@ export function stashEntrySnippet(
   entry: PromptStashEntry,
   resolve: MessageResolver = mSource,
   modelKeys: ReadonlySet<string> = NO_MODEL_KEYS,
+  botName?: (path: string) => string | undefined,
 ): { readonly text: string; readonly direction: TextDirection | undefined } {
   // Only a model the composer draws as a chip reads as its slug, as in the thread's title.
   const lines = assistantCitationsToPlainText(
     composerModelMentionsToPlainText(
       composerFileLinksToPlainText(
         replaceComposerContextReferences(entry.prompt, (reference) => reference.label),
+        botName,
       ),
       (_source, { instanceId, model }) =>
         modelKeys.has(modelMentionKey(instanceId, model)) ? model : undefined,
@@ -148,6 +151,7 @@ export const ComposerStashMenu = memo(function ComposerStashMenu(props: {
   onClose: () => void;
 }) {
   const { entries, stashShortcutLabel, composerFormRef, onRestore, onDelete, onClose } = props;
+  const botName = useAtomValue(botNameLookupAtom(props.environmentId ?? null));
   const modelKeys = useAtomValue(modelMentionKeysAtom(props.environmentId ?? ""));
   const view = useOwnerWindow();
   const gt = useGT();
@@ -332,7 +336,7 @@ export const ComposerStashMenu = memo(function ComposerStashMenu(props: {
             </ComposerBanner.Row>
           ) : (
             entries.map((entry) => {
-              const { text: snippet, direction } = stashEntrySnippet(entry, m, modelKeys);
+              const { text: snippet, direction } = stashEntrySnippet(entry, m, modelKeys, botName);
               return (
                 <ComposerBanner.Row
                   render={<li />}

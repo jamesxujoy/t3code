@@ -1,3 +1,4 @@
+import { normalizeProjectPathForComparison } from "@t3tools/shared/path";
 import { findBotAtPath, isBotProject } from "@t3tools/client-runtime/state/bots";
 import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
@@ -29,6 +30,31 @@ export const botProjectKeysAtom = Atom.make((get) =>
     .map((project) => `${project.environmentId}:${project.id}`)
     .join("\n"),
 ).pipe(Atom.withLabel("bot-project-keys"));
+
+const botNamesAtom = Atom.family((environmentId: EnvironmentId | null) =>
+  Atom.make((get): string =>
+    JSON.stringify(
+      get(environmentProjects.projectsAtom)
+        .filter(
+          (project) =>
+            project.environmentId === environmentId &&
+            get(isBotFolderAtom(`${environmentId}\u0000${project.workspaceRoot}`)),
+        )
+        .map((bot) => [normalizeProjectPathForComparison(bot.workspaceRoot), bot.title]),
+    ),
+  ),
+);
+
+/**
+ * Names a bot by its folder, for text that cannot hold a chip. The function only changes when a
+ * bot does, since the names pass through a string.
+ */
+export const botNameLookupAtom = Atom.family((environmentId: EnvironmentId | null) =>
+  Atom.make((get) => {
+    const names = new Map(JSON.parse(get(botNamesAtom(environmentId))) as Array<[string, string]>);
+    return (path: string) => names.get(normalizeProjectPathForComparison(path));
+  }).pipe(Atom.withLabel("bot-name-lookup")),
+);
 
 /** The bot whose folder this is, keyed by `environmentId\0path`. */
 export const botAtPathAtom = Atom.family((key: string) =>

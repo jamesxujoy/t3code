@@ -1,3 +1,4 @@
+import { deriveThreadTitleSeed } from "@t3tools/client-runtime/operations";
 import { findBotAtPath } from "@t3tools/client-runtime/state/bots";
 import { serializeComposerFileLink } from "@t3tools/shared/composerTrigger";
 import type { Element, Nodes } from "hast";
@@ -42,4 +43,11 @@ it.each([
   const path = renderedPath(workspaceRoot);
   expect(findBotAtPath([bot], botsRoot, path!), path).toBe(bot);
   expect(findBotAtPath([bot], botsRoot, `${path}/SOUL.md`)).toBeNull();
+});
+
+it("names a mentioned bot in a thread's title, and other files by their file name", () => {
+  const folder = "/home/me/.t3/bots/bot-7298ad23";
+  const text = `${serializeComposerFileLink(folder)} review ${serializeComposerFileLink("src/a.ts")}`;
+  const nameOf = (path: string) => (path === folder ? "产品经理" : undefined);
+  expect(deriveThreadTitleSeed({ text, attachments: [], nameOf })).toBe("产品经理 review a.ts");
 });

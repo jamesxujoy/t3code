@@ -8,6 +8,8 @@ name: Fork release
 # To release: Actions > Fork release > Run workflow. Leave the version empty to
 # take the next patch after the newest of the last release and package.json.
 #
+# Only the Windows x64 desktop app is released unless more is ticked.
+#
 # Everything here runs on GitHub-hosted runners without secrets. Builds are
 # unsigned unless the secrets release-desktop.yml names are added.
 
@@ -18,6 +20,21 @@ on:
         description: "Version such as 0.1.18 (empty: next patch version)"
         required: false
         type: string
+      cli:
+        description: "Include the command-line version (t3 update and SSH hosts download it)"
+        required: false
+        default: false
+        type: boolean
+      windows_arm64:
+        description: "Include Windows arm64"
+        required: false
+        default: false
+        type: boolean
+      linux:
+        description: "Include Linux"
+        required: false
+        default: false
+        type: boolean
       macos:
         description: "Include macOS (GitHub's Mac runners can be unavailable, which stops the release)"
         required: false
@@ -39,6 +56,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       version: ${{ steps.version.outputs.version }}
+      builds: ${{ steps.builds.outputs.builds }}
     steps:
       - name: Checkout
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
@@ -73,6 +91,44 @@ jobs:
           fi
           echo "Releasing v$version"
           echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      # The macOS updater manifest covers both architectures, so those come as
+      # a pair. The Windows jobs wait for the Linux CLI archive of their
+      # architecture, which they embed for WSL, so it is built even when Linux is
+      # not released. Node single-executables do not run on Intel Macs, so there
+      # is no CLI for them.
+      - name: Choose builds
+        id: builds
+        env:
+          CLI: ${{ inputs.cli }}
+          WINDOWS_ARM64: ${{ inputs.windows_arm64 }}
+          LINUX: ${{ inputs.linux }}
+          MACOS: ${{ inputs.macos }}
+        run: |
+          builds="$(jq -nc \
+            --argjson cli "$CLI" --argjson winArm "$WINDOWS_ARM64" \
+            --argjson linux "$LINUX" --argjson mac "$MACOS" '
+            def linux($arch; $runner; $rust):
+              {label: "Linux \($arch)", runner: $runner, platform: "linux", target: "AppImage",
+               arch: $arch, rust_target: "\($rust)-unknown-linux-gnu", resource_key: "linux-\($arch)",
+               cli_archive: true, desktop: $linux};
+            def win($arch; $verify; $rust):
+              {label: "Windows \($arch)", runner: "ubuntu-24.04", verify_runner: $verify,
+               platform: "win", target: "nsis", arch: $arch, rust_target: "\($rust)-pc-windows-msvc",
+               resource_key: "win32-\($arch)", cli_archive: $cli, desktop: true};
+            def mac($arch; $rust; $archive):
+              {label: "macOS \($arch)", runner: "macos-26", platform: "mac", target: "dmg",
+               arch: $arch, rust_target: "\($rust)-apple-darwin", resource_key: "darwin-\($arch)",
+               cli_archive: $archive, desktop: true};
+            [
+              win("x64"; "windows-2025"; "x86_64"),
+              linux("x64"; "ubuntu-24.04"; "x86_64"),
+              (select($winArm) | win("arm64"; "windows-11-arm"; "aarch64")),
+              (select($winArm or $linux) | linux("arm64"; "ubuntu-24.04-arm"; "aarch64")),
+              (select($mac) | mac("arm64"; "aarch64"; $cli), mac("x64"; "x86_64"; false))
+            ]')"
+          jq . <<<"$builds"
+          echo "builds=$builds" >> "$GITHUB_OUTPUT"
 
   build_bundle:
     name: Build JS bundle
@@ -114,9 +170,6 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
-  # The updater manifests of macOS and Windows cover both architectures, so
-  # those come in pairs. The Windows jobs wait for the Linux CLI archive of
-  # their architecture, which they embed for WSL.
   desktop:
     name: Desktop
     needs: [version, build_bundle]
@@ -126,41 +179,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - label: Linux x64
-            runner: ubuntu-24.04
-            platform: linux
-            target: AppImage
-            arch: x64
-            rust_target: x86_64-unknown-linux-gnu
-            resource_key: linux-x64
-            cli_archive: true
-          - label: Linux arm64
-            runner: ubuntu-24.04-arm
-            platform: linux
-            target: AppImage
-            arch: arm64
-            rust_target: aarch64-unknown-linux-gnu
-            resource_key: linux-arm64
-            cli_archive: true
-          - label: Windows x64
-            runner: ubuntu-24.04
-            verify_runner: windows-2025
-            platform: win
-            target: nsis
-            arch: x64
-            rust_target: x86_64-pc-windows-msvc
-            resource_key: win32-x64
-            cli_archive: true
-          - label: Windows arm64
-            runner: ubuntu-24.04
-            verify_runner: windows-11-arm
-            platform: win
-            target: nsis
-            arch: arm64
-            rust_target: aarch64-pc-windows-msvc
-            resource_key: win32-arm64
-            cli_archive: true
+        include: ${{ fromJSON(needs.version.outputs.builds) }}
     uses: ./.github/workflows/release-desktop.yml
     secrets: inherit
     with:
@@ -182,63 +201,12 @@ jobs:
       rust_target: ${{ matrix.rust_target }}
       resource_key: ${{ matrix.resource_key }}
       cli_archive: ${{ matrix.cli_archive }}
-
-  desktop_macos:
-    name: Desktop
-    if: inputs.macos
-    needs: [version, build_bundle]
-    permissions:
-      actions: read
-      contents: read
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - label: macOS arm64
-            runner: macos-26
-            platform: mac
-            target: dmg
-            arch: arm64
-            rust_target: aarch64-apple-darwin
-            resource_key: darwin-arm64
-            cli_archive: true
-          # Node single-executables do not run on Intel Macs, so there is no CLI.
-          - label: macOS x64
-            runner: macos-26
-            platform: mac
-            target: dmg
-            arch: x64
-            rust_target: x86_64-apple-darwin
-            resource_key: darwin-x64
-            cli_archive: false
-    uses: ./.github/workflows/release-desktop.yml
-    secrets: inherit
-    with:
-      version: ${{ needs.version.outputs.version }}
-      ref: ${{ github.sha }}
-      release_channel: stable
-      relay_client_tracing: false
-      # Empty values leave T3 Connect out of the build.
-      clerk_publishable_key: ""
-      clerk_jwt_template: ""
-      clerk_cli_oauth_client_id: ""
-      relay_url: ""
-      label: ${{ matrix.label }}
-      runner: ${{ matrix.runner }}
-      platform: ${{ matrix.platform }}
-      target: ${{ matrix.target }}
-      arch: ${{ matrix.arch }}
-      rust_target: ${{ matrix.rust_target }}
-      resource_key: ${{ matrix.resource_key }}
-      cli_archive: ${{ matrix.cli_archive }}
+      desktop: ${{ matrix.desktop }}
 
   # Runs project code, so it holds no write token; `publish` runs none.
   assemble:
     name: Assemble release files
-    needs: [desktop, desktop_macos]
-    if: >-
-      !cancelled() && needs.desktop.result == 'success' &&
-      needs.desktop_macos.result == (inputs.macos && 'success' || 'skipped')
+    needs: [desktop]
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -264,6 +232,7 @@ jobs:
           path: release-assets
 
       - name: Download CLI archives
+        if: inputs.cli
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: cli-*
@@ -271,14 +240,16 @@ jobs:
           path: release-assets
 
       - name: Merge updater manifests
-        run: node scripts/merge-release-update-manifests.ts ${{ !inputs.macos && '--without-macos' || '' }} release-assets
+        run: node scripts/merge-release-update-manifests.ts ${{ !inputs.macos && '--without-macos' || '' }} ${{ !inputs.windows_arm64 && '--windows-x64-only' || '' }} release-assets
+
+      - name: Drop build metadata
+        run: rm -f release-assets/builder-debug.yml
 
       # `t3 update` and the install scripts verify archives against this file.
       - name: Write CLI archive checksums
+        if: inputs.cli
         working-directory: release-assets
-        run: |
-          rm -f builder-debug.yml
-          sha256sum t3-*.tar.gz t3-*.zip | tee SHA256SUMS
+        run: sha256sum t3-* | tee SHA256SUMS
 
       - name: Upload release files
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -292,8 +263,6 @@ jobs:
   publish:
     name: Publish GitHub release
     needs: [version, assemble]
-    # Without this, the skipped macOS builds upstream would skip publishing too.
-    if: "!cancelled() && needs.assemble.result == 'success'"
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:

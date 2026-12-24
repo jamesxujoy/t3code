@@ -266,7 +266,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
-      contents: write
+      contents: read
     steps:
       - name: Download release files
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -282,7 +282,4 @@ jobs:
           GH_REPO: ${{ github.repository }}
           TAG: v${{ needs.version.outputs.version }}
         run: |
-          set -euo pipefail
-          gh release create "$TAG" --draft --target "$GITHUB_SHA" --title "T3 Code $TAG" \
-            --notes "Built from $GITHUB_SHA." release-assets/*
-          gh release edit "$TAG" --draft=false --latest
+          ls -l release-assets; cat release-assets/latest.yml; echo "dry run: $TAG not published"

@@ -244,6 +244,18 @@ export function createProjectEnvironmentAtoms<R, E>(
       scheduler: projectScheduler,
       concurrency: { mode: "serial", key: ({ environmentId }) => environmentId },
     }),
+    createBot: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:bots:create",
+      tag: WS_METHODS.botsCreate,
+      scheduler: projectScheduler,
+      concurrency: { mode: "serial", key: ({ environmentId }) => environmentId },
+    }),
+    openBotHome: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:bots:open-home",
+      tag: WS_METHODS.botsOpenHome,
+      scheduler: projectScheduler,
+      concurrency: { mode: "serial", key: ({ environmentId }) => environmentId },
+    }),
     moveThreadWorkspace: createEnvironmentRpcCommand(runtime, {
       label: "environment-data:threads:move-workspace",
       tag: WS_METHODS.threadsMoveWorkspace,

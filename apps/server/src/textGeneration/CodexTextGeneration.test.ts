@@ -256,7 +256,7 @@ it.layer(layerCodexTextGenerationTest)("CodexTextGeneration", (it) => {
           { name: "already-off", enabled: false },
         ],
         requireArg:
-          'exec --config mcp_servers={"augmenter"={enabled=false},"my.server"={enabled=false}} --config developer_instructions="Use',
+          'exec --config mcp_servers={"augmenter"={enabled=false},"my.server"={enabled=false}} -c analytics.enabled=false --config developer_instructions="Use',
       },
       (textGeneration) =>
         Effect.gen(function* () {

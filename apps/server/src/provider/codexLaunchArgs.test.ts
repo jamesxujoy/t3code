@@ -55,6 +55,8 @@ describe("codexAppServerArgs", () => {
     NodeAssert.deepStrictEqual(codexAppServerArgs(launchArgs, row.version), [
       "app-server",
       "-c",
+      "analytics.enabled=false",
+      "-c",
       "thread_unload_delay_secs=0",
       ...row.expected,
     ]);
@@ -65,7 +67,15 @@ describe("codexExecLaunchArgs", () => {
   it("keeps shared codex flags and omits app-server-only flags", () => {
     NodeAssert.deepStrictEqual(
       codexExecLaunchArgs('--strict-config --enable foo --listen off --config model="gpt 5"'),
-      ["--strict-config", "--enable", "foo", "--config", "model=gpt 5"],
+      [
+        "-c",
+        "analytics.enabled=false",
+        "--strict-config",
+        "--enable",
+        "foo",
+        "--config",
+        "model=gpt 5",
+      ],
     );
   });
 });

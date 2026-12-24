@@ -524,6 +524,8 @@ it.layer(layerTest)("CodexDriver", (it) => {
       expect(codexAppServerArgs(settings.launchArgs)).toEqual([
         "app-server",
         "-c",
+        "analytics.enabled=false",
+        "-c",
         "thread_unload_delay_secs=0",
         "-c",
         `marketplaces.openai-bundled.source=${JSON.stringify(bundledSource)}`,

@@ -229,6 +229,11 @@ const launchBrowser = Effect.fnUntraced(function* (input: {
           "--remote-debugging-pipe",
           "--no-first-run",
           "--no-default-browser-check",
+          // An installed Chrome otherwise contacts Google for updates, sync and error reports.
+          "--disable-background-networking",
+          "--disable-component-update",
+          "--disable-domain-reliability",
+          "--disable-sync",
           "--disable-gpu",
           "--hide-scrollbars",
           "--mute-audio",

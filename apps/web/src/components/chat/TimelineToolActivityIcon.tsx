@@ -66,7 +66,7 @@ export function ToolActivityIconView(props: {
   }
   if (props.icon._tag === "website") {
     const { resolvedTheme } = use(TimelineRowCtx);
-    const src = toolActivityFaviconUrl(props.icon, resolvedTheme, 32);
+    const src = toolActivityFaviconUrl(props.icon, resolvedTheme);
     return src ? (
       <ToolActivityImageIcon
         key={src}

@@ -64,7 +64,7 @@ export const availableRelayEnvironmentsAtom = Atom.make((get) => {
   );
 }).pipe(Atom.withLabel("nitro:available-relay-environments"));
 
-/** False until Clerk has loaded the stored client, like Clerk's `isLoaded`. */
+/** False until Clerk has loaded the stored client, or launch decided not to start it. */
 export const cloudAccountLoadedAtom = Atom.make(false).pipe(
   Atom.keepAlive,
   Atom.withLabel("nitro:cloud-account-loaded"),
@@ -173,7 +173,12 @@ function restoreClerkSession(): Promise<void> {
     .finally(() => markStartupPhase("Clerk restore finished"));
 }
 
-/** Configures Clerk and restores a stored session. Call once at app start; later calls share it. */
+/** Shows the device as signed out without contacting Clerk, unless it has already started. */
+export function skipCloudAccountStart(): void {
+  if (started === undefined) appAtomRegistry.set(cloudAccountLoadedAtom, true);
+}
+
+/** Configures Clerk and restores a stored session. Later calls share the first one. */
 export function startCloudAccount(): Promise<void> {
   ensureRetryOnActive();
   started ??= restoreClerkSession()

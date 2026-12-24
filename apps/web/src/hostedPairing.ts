@@ -72,8 +72,12 @@ export function buildHostedPairingUrl(input: {
   readonly host: string;
   readonly token: string;
   readonly label?: string | null;
-}): string {
-  const url = new URL("/pair", configuredHostedAppUrl());
+}): string | null {
+  // The default hosted app is upstream's: opening its link would hand it this server's address
+  // and pairing code. Only a hosted app this build names itself gets one.
+  const hostedAppUrl = import.meta.env.VITE_HOSTED_APP_URL?.trim();
+  if (!hostedAppUrl) return null;
+  const url = new URL("/pair", hostedAppUrl);
   url.searchParams.set("host", input.host);
 
   const label = input.label?.trim();

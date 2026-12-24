@@ -89,18 +89,27 @@ const appLoad = import("./platform/intlPolyfills.ts")
       const prewarmStops: Array<() => void> = [];
       const prewarmedShells = new Set<string>();
       let cloudStarted = false;
+      let usesRelay = false;
       let cloudFallbackTimer: ReturnType<typeof setTimeout> | undefined;
       let stopLiveListener: (() => void) | undefined;
 
       const triggerCloudStart = () => {
         if (cloudStarted) return;
-        cloudStarted = true;
         if (cloudFallbackTimer !== undefined) {
           clearTimeout(cloudFallbackTimer);
           cloudFallbackTimer = undefined;
         }
         stopLiveListener?.();
         stopLiveListener = undefined;
+        // Clerk and the relay are upstream's servers, so only a relay environment already on this
+        // device contacts them at launch. Opening the account screen starts them otherwise.
+        if (!usesRelay) {
+          void import("./state/cloud.ts")
+            .then(({ skipCloudAccountStart }) => skipCloudAccountStart())
+            .catch(() => undefined);
+          return;
+        }
+        cloudStarted = true;
         void import("./state/cloud.ts")
           .then(({ startCloudAccount }) => startCloudAccount())
           .catch(() => undefined);
@@ -124,6 +133,9 @@ const appLoad = import("./platform/intlPolyfills.ts")
             const entries = [...catalog.entries.values()];
             // Before Clerk loads, so a saved relay token connects without waiting for it.
             restoreRelaySession(entries);
+            usesRelay = entries.some(
+              (entry) => entry.target._tag === "RelayConnectionTarget" || hasRelayRoute(entry),
+            );
             const enabled = entries.filter((entry) => entry.enabled);
             for (const entry of enabled) {
               const id = entry.target.environmentId;

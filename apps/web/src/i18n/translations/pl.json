@@ -12567,6 +12567,7 @@
   "b0b811c800c8af57": "Odepnij wątek",
   "4851fe12e61ec84b": "Ukryj powiadomienie o obudzeniu",
   "4fca00950ff1db87": "Ponowne generowanie tytułu",
+  "c40a06a3670bebfc": "Main chat",
   "467c8192b9726ba6": "Cofnij dokończenie wątku",
   "9e8470dfcf1004d6": "Dokończ wątek",
   "a50ebf873ed7e8af": [["count", "plural", { "=1": "Dokończone,", "few": ["Dokończone ", ["count"], ","], "many": ["Dokończone ", ["count"], ","], "other": ["Dokończone ", ["count"], ","] }]],

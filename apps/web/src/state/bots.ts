@@ -6,6 +6,30 @@ import * as Atom from "effect/reactivity/Atom";
 import { environmentProjects } from "./projects";
 import { serverEnvironment } from "./server";
 
+/** Whether a project folder is a bot's, keyed by `environmentId\0path`. */
+export const isBotFolderAtom = Atom.family((key: string) =>
+  Atom.make((get): boolean => {
+    const separator = key.indexOf("\u0000");
+    const botsRoot = get(
+      serverEnvironment.configValueAtom(key.slice(0, separator) as EnvironmentId),
+    )?.botsRoot;
+    return isBotProject({ workspaceRoot: key.slice(separator + 1) }, botsRoot);
+  }).pipe(Atom.withLabel("is-bot-folder")),
+);
+
+/**
+ * Every bot's `environmentId:projectId`, one per line: a string, so readers only update when the
+ * bots change, not with every project or server config.
+ */
+export const botProjectKeysAtom = Atom.make((get) =>
+  get(environmentProjects.projectsAtom)
+    .filter((project) =>
+      get(isBotFolderAtom(`${project.environmentId}\u0000${project.workspaceRoot}`)),
+    )
+    .map((project) => `${project.environmentId}:${project.id}`)
+    .join("\n"),
+).pipe(Atom.withLabel("bot-project-keys"));
+
 /** The bot whose folder this is, keyed by `environmentId\0path`. */
 export const botAtPathAtom = Atom.family((key: string) =>
   Atom.make((get): EnvironmentProject | null => {

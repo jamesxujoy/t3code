@@ -33,6 +33,7 @@ import {
   type SidebarSection,
   resolveSidebarDropVerb,
   groupSidebarThreadsByProject,
+  placeBotFoldersFirst,
   threadGroupDestinations,
   withoutRemovedCheckout,
 } from "./Sidebar.logic";
@@ -996,6 +997,19 @@ describe("resolveSidebarRouteReveal", () => {
       }),
     ).toEqual({ pendingKey: hiddenKey, widensScope: true });
   });
+});
+
+it("lists bots before projects, with each bot's home thread first", () => {
+  const task = { id: "task", projectId: "pm" };
+  const home = { id: "bot-home-pm-2", projectId: "pm" };
+  const folders = [
+    { group: "tasks", threads: [{ id: "a", projectId: "tasks" }] },
+    { group: "pm", threads: [task, home] },
+  ];
+  expect(placeBotFoldersFirst(folders, (group) => group === "pm")).toEqual([
+    { group: "pm", threads: [home, task], isBot: true },
+    { ...folders[0], isBot: false },
+  ]);
 });
 
 describe("groupSidebarThreadsByProject", () => {

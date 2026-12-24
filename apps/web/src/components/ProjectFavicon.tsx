@@ -11,6 +11,7 @@ import { createElement, lazy, Suspense, useState } from "react";
 import { useAtomValue } from "@effect/atom-react";
 import { projectFaviconCache } from "../assets/projectFaviconCache";
 import { projectFaviconUrlAtom, refreshProjectFaviconUrl } from "../state/assets";
+import { isBotFolderAtom } from "../state/bots";
 import { deriveProjectIdentity } from "../projectIdentity";
 import { projectIconColorClassName } from "../projectIconColors";
 import { ProjectMonogram } from "./ProjectMonogram";
@@ -31,6 +32,9 @@ const LucideProjectIcon = lazy(() =>
 function DynamicProjectIconFallback() {
   return <FolderCodeIcon className="size-full text-inherit" />;
 }
+
+/** What a bot without an icon of its own shows. The server saves the same one on new bots. */
+const BOT_ICON: ProjectIconOverride = { kind: "lucide", name: "bot", color: "violet" };
 
 const DEFERRED_FAVICON_SETTLE_MS = 50;
 
@@ -82,7 +86,12 @@ function renderExplicitProjectIcon(
 }
 
 export function ProjectFavicon(input: ProjectFaviconProps) {
-  const explicit = renderExplicitProjectIcon(input.project.projectIcon, input.className);
+  const { environmentId, faviconPath, projectIcon, workspaceRoot } = input.project;
+  const isBot = useAtomValue(isBotFolderAtom(`${environmentId}\u0000${workspaceRoot}`));
+  const explicit = renderExplicitProjectIcon(
+    projectIcon ?? (isBot && !faviconPath ? BOT_ICON : null),
+    input.className,
+  );
   if (explicit !== null) return explicit;
   if (input.defer) return <DeferredAutomaticProjectFavicon {...input} />;
   return <AutomaticProjectFavicon {...input} />;

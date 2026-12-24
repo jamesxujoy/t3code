@@ -11947,6 +11947,7 @@
   "b0b811c800c8af57": "Désépingler le fil",
   "4851fe12e61ec84b": "Ignorer la notification Réveillé",
   "4fca00950ff1db87": "Régénération du titre",
+  "c40a06a3670bebfc": "Main chat",
   "467c8192b9726ba6": "Rouvrir le fil",
   "9e8470dfcf1004d6": "Clore le fil",
   "a50ebf873ed7e8af": [["count", "plural", { "=1": "Clos,", "other": [["count"], " clos,"] }]],

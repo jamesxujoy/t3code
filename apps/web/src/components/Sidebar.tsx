@@ -117,6 +117,8 @@ import { isMacPlatform } from "~/lib/utils";
 import { readLocalApi } from "../localApi";
 import { copiedLinkOrigin } from "../shareLinks";
 import { useSidebarPendingFileDropStore } from "../sidebarPendingFileDropStore";
+import { botProjectKeysAtom } from "../state/bots";
+import { CollapsibleSectionHeader } from "./ui/collapsible-section-header";
 import { SidebarFolderDrop } from "./sidebar/SidebarFolderDrop";
 import {
   isSubfolderOfRepositoryGroup,
@@ -208,6 +210,7 @@ import { popOutThread } from "../threadPopoutActions";
 import {
   applySidebarThreadDrop,
   groupSidebarThreadsByProject,
+  placeBotFoldersFirst,
   sidebarFolderExpansionKeys,
   buildBulkTitleRegenerationContextMenuItem,
   buildBulkUnpinContextMenuItem,
@@ -647,10 +650,21 @@ function useSidebarThreads(input: {
     visibleSnoozedThreads,
     visibleWorkingThreads,
   } = shelves;
+  const botProjectKeys = useAtomValue(botProjectKeysAtom).split("\n");
+  const isBotGroup = (group: SidebarProjectSnapshot) =>
+    botProjectKeys.includes(`${group.environmentId}:${group.id}`);
   const projectFolders =
     folderGroups === null
       ? null
-      : groupSidebarThreadsByProject(folderGroups, activeThreads, keepEmpty).map((folder) => {
+      : placeBotFoldersFirst(
+          // A bot stays listed between its tasks.
+          groupSidebarThreadsByProject(
+            folderGroups,
+            activeThreads,
+            (group) => keepEmpty(group) || (!group.archived && isBotGroup(group)),
+          ),
+          isBotGroup,
+        ).map((folder) => {
           const collapsed = !resolveProjectExpanded(
             projectExpandedById,
             sidebarFolderExpansionKeys(folder.group),
@@ -663,6 +677,7 @@ function useSidebarThreads(input: {
           const listsAll = showAll || hidden.length === 0;
           return {
             group: folder.group,
+            isBot: folder.isBot,
             collapsed,
             threads: listsAll
               ? folder.threads
@@ -4287,7 +4302,21 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                         continue;
                       }
                       if (projectFolders !== null && item.marker === "active-placeholder") {
-                        for (const folder of projectFolders) {
+                        const hasBots = projectFolders.some((folder) => folder.isBot);
+                        for (const [index, folder] of projectFolders.entries()) {
+                          // Bots come first; without any, the projects need no heading.
+                          if (hasBots && folder.isBot !== projectFolders[index - 1]?.isBot) {
+                            items.push(
+                              <li
+                                key={folder.isBot ? "bots-heading" : "projects-heading"}
+                                className={cn("mx-0.5 list-none", index > 0 && "mt-3")}
+                              >
+                                <CollapsibleSectionHeader>
+                                  {folder.isBot ? gt`Bots` : gt`Projects`}
+                                </CollapsibleSectionHeader>
+                              </li>,
+                            );
+                          }
                           const folderRow = sidebarFolderRowId(folder.group.projectKey);
                           const showMore = !folder.collapsed && folder.hiddenThreads.length > 0;
                           items.push(
@@ -4297,7 +4326,13 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                               collapsed={folder.collapsed}
                               hiddenThreads={folder.hiddenThreads}
                               onDragProject={manualProjectOrder ? setDraggedProjectKey : undefined}
-                              draggedProject={draggedProject}
+                              // Bots and projects are ordered apart.
+                              draggedProject={
+                                projectFolders.find(({ group }) => group === draggedProject)
+                                  ?.isBot === folder.isBot
+                                  ? draggedProject
+                                  : undefined
+                              }
                               onDropProject={dropProject}
                               onToggle={toggleProjectFolder}
                               onNewThread={startThreadInProjectFolder}

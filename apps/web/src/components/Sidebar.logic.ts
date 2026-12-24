@@ -1,3 +1,4 @@
+import { isBotHomeThread } from "@t3tools/shared/botHome";
 import { scopeThreadRef, scopedThreadKey } from "@t3tools/client-runtime/environment";
 import {
   resolveThreadConnectionStatus,
@@ -1202,6 +1203,30 @@ export function groupSidebarThreadsByProject<
     folderByProject.get(`${thread.environmentId}:${thread.projectId}`)?.threads.push(thread);
   }
   return folders.filter((folder) => folder.threads.length > 0 || keepEmpty(folder.group));
+}
+
+/** Puts bots' folders before the projects', each with the bot's home thread first. */
+export function placeBotFoldersFirst<
+  TGroup,
+  TThread extends { readonly id: string; readonly projectId: string },
+>(
+  folders: ReadonlyArray<{ group: TGroup; threads: TThread[] }>,
+  isBot: (group: TGroup) => boolean,
+): Array<{ group: TGroup; threads: TThread[]; isBot: boolean }> {
+  const bots = folders
+    .filter((folder) => isBot(folder.group))
+    .map(({ group, threads }) => ({
+      group,
+      threads: [
+        ...threads.filter(isBotHomeThread),
+        ...threads.filter((thread) => !isBotHomeThread(thread)),
+      ],
+      isBot: true,
+    }));
+  const projects = folders
+    .filter((folder) => !isBot(folder.group))
+    .map((folder) => ({ ...folder, isBot: false }));
+  return [...bots, ...projects];
 }
 
 export type SidebarTopStatusKind =

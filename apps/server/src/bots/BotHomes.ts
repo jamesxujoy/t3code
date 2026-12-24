@@ -1,3 +1,4 @@
+import { botHomeThreadId } from "@t3tools/shared/botHome";
 import { CommandId, ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import type { ModelSelection } from "@t3tools/contracts/modelSelection";
 import type {
@@ -177,10 +178,9 @@ const make = Effect.gen(function* () {
       if (project === undefined || path.dirname(project.workspaceRoot) !== root) {
         return yield* new BotHomeOpenError({ projectId, reason: "This bot no longer exists." });
       }
-      // Counting up from a derived id finds the current home without storing it, and makes two
-      // clients opening at once ask for the same thread.
+      // The derived id makes two clients opening at once ask for the same thread.
       for (let generation = 1; ; generation++) {
-        const id = `bot-home-${projectId}-${generation}`;
+        const id = botHomeThreadId(projectId, generation);
         const threadId = ThreadId.make(id);
         const shell = yield* threads
           .getThreadShell(threadId)

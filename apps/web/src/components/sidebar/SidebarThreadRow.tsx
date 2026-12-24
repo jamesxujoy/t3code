@@ -1,3 +1,4 @@
+import { isBotHomeThread } from "@t3tools/shared/botHome";
 import { formatModelSlugName } from "@t3tools/shared/model";
 import { useSharedThreadPullRequestBadge } from "~/state/pullRequests";
 import { useAtomMount, useAtomValue } from "@effect/atom-react";
@@ -2006,6 +2007,11 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
             {outline && shows("projectIcon") ? projectFavicon : null}
             {draftIndicator}
             {title}
+            {isBotHomeThread(thread) ? (
+              <span className="shrink-0 text-xs text-secondary-label">
+                <T>Main chat</T>
+              </span>
+            ) : null}
             {outline ? (
               // The title keeps most of the line: a long machine name truncates first.
               <span className="flex max-w-[40%] min-w-0 items-center gap-1.5">

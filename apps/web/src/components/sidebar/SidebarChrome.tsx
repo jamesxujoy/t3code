@@ -320,7 +320,9 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
             label={gt`Settings`}
             onClick={handleSettingsClick}
           />
-          <SidebarUtilityItem icon={<BotIcon />} label={gt`Bots`} onClick={handleBotsClick} />
+          {!hiddenEntries.includes("bots") ? (
+            <SidebarUtilityItem icon={<BotIcon />} label={gt`Bots`} onClick={handleBotsClick} />
+          ) : null}
           {pullRequestsSupported && !hiddenEntries.includes("pullRequests") ? (
             <SidebarUtilityItem
               icon={<PullRequestGlyph.pullRequest />}

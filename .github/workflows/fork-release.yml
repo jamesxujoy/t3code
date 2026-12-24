@@ -18,6 +18,11 @@ on:
         description: "Version such as 0.1.18 (empty: next patch version)"
         required: false
         type: string
+      macos:
+        description: "Include macOS (GitHub's Mac runners can be unavailable, which stops the release)"
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -122,23 +127,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - label: macOS arm64
-            runner: macos-26
-            platform: mac
-            target: dmg
-            arch: arm64
-            rust_target: aarch64-apple-darwin
-            resource_key: darwin-arm64
-            cli_archive: true
-          # Node single-executables do not run on Intel Macs, so there is no CLI.
-          - label: macOS x64
-            runner: macos-26
-            platform: mac
-            target: dmg
-            arch: x64
-            rust_target: x86_64-apple-darwin
-            resource_key: darwin-x64
-            cli_archive: false
           - label: Linux x64
             runner: ubuntu-24.04
             platform: linux
@@ -195,10 +183,62 @@ jobs:
       resource_key: ${{ matrix.resource_key }}
       cli_archive: ${{ matrix.cli_archive }}
 
+  desktop_macos:
+    name: Desktop
+    if: inputs.macos
+    needs: [version, build_bundle]
+    permissions:
+      actions: read
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: macOS arm64
+            runner: macos-26
+            platform: mac
+            target: dmg
+            arch: arm64
+            rust_target: aarch64-apple-darwin
+            resource_key: darwin-arm64
+            cli_archive: true
+          # Node single-executables do not run on Intel Macs, so there is no CLI.
+          - label: macOS x64
+            runner: macos-26
+            platform: mac
+            target: dmg
+            arch: x64
+            rust_target: x86_64-apple-darwin
+            resource_key: darwin-x64
+            cli_archive: false
+    uses: ./.github/workflows/release-desktop.yml
+    secrets: inherit
+    with:
+      version: ${{ needs.version.outputs.version }}
+      ref: ${{ github.sha }}
+      release_channel: stable
+      relay_client_tracing: false
+      # Empty values leave T3 Connect out of the build.
+      clerk_publishable_key: ""
+      clerk_jwt_template: ""
+      clerk_cli_oauth_client_id: ""
+      relay_url: ""
+      label: ${{ matrix.label }}
+      runner: ${{ matrix.runner }}
+      platform: ${{ matrix.platform }}
+      target: ${{ matrix.target }}
+      arch: ${{ matrix.arch }}
+      rust_target: ${{ matrix.rust_target }}
+      resource_key: ${{ matrix.resource_key }}
+      cli_archive: ${{ matrix.cli_archive }}
+
   # Runs project code, so it holds no write token; `publish` runs none.
   assemble:
     name: Assemble release files
-    needs: [desktop]
+    needs: [desktop, desktop_macos]
+    if: >-
+      !cancelled() && needs.desktop.result == 'success' &&
+      needs.desktop_macos.result == (inputs.macos && 'success' || 'skipped')
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -252,6 +292,8 @@ jobs:
   publish:
     name: Publish GitHub release
     needs: [version, assemble]
+    # Without this, the skipped macOS builds upstream would skip publishing too.
+    if: "!cancelled() && needs.assemble.result == 'success'"
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:

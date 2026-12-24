@@ -2340,6 +2340,12 @@ code {
   vertical-align: -0.125em;
 }
 
+/* A bot's icon can be a box around its drawing, which must keep its size. */
+.chat-markdown-file-link > span[aria-hidden="true"] {
+  margin-inline-end: 0.2em;
+  vertical-align: -0.125em;
+}
+
 /* Firefox resolves a drag over the sprite icon's <use> to the shared <symbol> and collapses the
    selection there, or snaps an unselectable icon's point into the text before it. Passing the
    pointer to the chip lands the selection at its label. Chromium keeps triple-click line

@@ -36,6 +36,7 @@ import { modelSelectionsEqual } from "@t3tools/shared/model";
 import { resolveT3McpToolId } from "@t3tools/shared/t3McpToolPresentation";
 import { projectComposerContextForProvider } from "@t3tools/shared/composerContextReferences";
 import { expandAssistantCitationsForProvider } from "@t3tools/shared/assistantCitations";
+import * as BotMentions from "../bots/BotMentions.ts";
 import * as Cause from "effect/Cause";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
@@ -487,6 +488,7 @@ export const layer: Layer.Layer<
   ProviderTurnStartServiceV2,
   Effect.gen(function* () {
     const launches = yield* DelegateLaunches.DelegateLaunches;
+    const botMentions = yield* BotMentions.BotMentions;
     const eventSink = yield* EventSink.EventSinkV2;
     const turnAnalytics = yield* ProviderUsageAnalytics.ProviderTurnAnalytics;
     const contextHandoffService = yield* ContextHandoffService.ContextHandoffServiceV2;
@@ -1929,7 +1931,10 @@ export const layer: Layer.Layer<
         providerMessage: promptMessage,
         manualResume,
         session,
-      }).pipe(Effect.provideService(ProjectionStore.ProjectionStoreV2, projectionStore));
+      }).pipe(
+        Effect.provideService(ProjectionStore.ProjectionStoreV2, projectionStore),
+        Effect.provideService(BotMentions.BotMentions, botMentions),
+      );
       // Part of the user text, so every way a turn starts carries it, after the user's own words.
       const userText =
         run.outputSchema === undefined || goalCommand || isProviderCommand(providerMessage)

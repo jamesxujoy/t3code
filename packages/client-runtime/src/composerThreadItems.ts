@@ -16,6 +16,31 @@ export type ComposerProjectCandidate = Pick<
   "id" | "environmentId" | "title" | "workspaceRoot" | "archivedAt" | "isScratch"
 >;
 
+/** Bots answer to `@` by name, and lead the list before anything is typed. */
+export function matchComposerBotItems<Project extends ComposerProjectCandidate>(input: {
+  bots: ReadonlyArray<Project>;
+  environmentId: EnvironmentId;
+  query: string;
+}) {
+  const query = foldSearchQuery(input.query);
+  return input.bots
+    .filter(
+      (bot) =>
+        bot.environmentId === input.environmentId &&
+        !bot.archivedAt &&
+        foldSearchQuery(bot.title).includes(query),
+    )
+    .sort((left, right) => left.title.localeCompare(right.title))
+    .slice(0, 5)
+    .map((bot) => ({
+      id: `bot:${bot.environmentId}:${bot.id}`,
+      type: "path" as const,
+      path: bot.workspaceRoot,
+      label: bot.title,
+      bot,
+    }));
+}
+
 export function matchComposerProjectItems(input: {
   projects: ReadonlyArray<ComposerProjectCandidate>;
   environmentId: EnvironmentId;

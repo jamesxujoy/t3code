@@ -1,3 +1,8 @@
+import type * as Path from "effect/Path";
+
+/** A project directly inside this folder is a bot. */
+export const resolveBotsRoot = (path: Path.Path, baseDir: string) => path.resolve(baseDir, "bots");
+
 /**
  * What a new bot's folder holds. Everything is Markdown the user and the bot both edit, so the
  * files are the only record of who the bot is and what it knows.
@@ -35,6 +40,11 @@ Do not edit other projects from this folder. Find the project with \`t3_project_
 work there with \`t3_thread_launch\`, in its own worktree when it changes code. Give that thread
 everything it needs to know, since it cannot see your memory. Follow it with \`t3_thread_wait\` or
 \`t3_thread_read\`, check the result, and report back here.
+
+## Requests from other threads
+
+The user can mention you in a thread of another project. You then get a new thread with the request.
+Your last message is what gets carried back, so make it complete by itself.
 
 ## Recurring work
 

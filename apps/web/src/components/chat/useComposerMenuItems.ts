@@ -4,10 +4,12 @@ import {
   threadPullRequestKeyOf,
 } from "@t3tools/client-runtime/thread-pull-requests";
 import {
+  matchComposerBotItems,
   matchComposerEnvironmentItems,
   matchComposerProjectItems,
   matchComposerThreadItems,
 } from "@t3tools/client-runtime/composerThreadItems";
+import { isBotProject } from "@t3tools/client-runtime/state/bots";
 import { useAtomValue } from "@effect/atom-react";
 import { useState } from "react";
 import type { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
@@ -34,6 +36,7 @@ import {
 import { searchProviderSkills } from "../../providerSkillSearch";
 import { useProjects, useVisibleThreadShells } from "~/state/entities";
 import { useEnvironmentIdentities, useEnvironmentMachines } from "~/state/environments";
+import { serverEnvironment } from "~/state/server";
 import { offersLinkedEnvironmentsAtom } from "~/state/peerLinks";
 import {
   pullRequestEnvironment,
@@ -56,6 +59,7 @@ import { threadOpens } from "~/state/threadOpens";
 const COMPOSER_PULL_REQUEST_LIST_LIMIT = 99;
 const COMPOSER_PULL_REQUEST_RESULT_LIMIT = 12;
 // React Compiler will not cache `items` around inline gt`` calls, which re-rendered every row per keypress.
+const BOT_DESCRIPTION = msg("Bot");
 const MODEL_COMMAND_DESCRIPTION = msg("Switch response model for this thread");
 const SECRET_COMMAND_DESCRIPTION = msg("Add a key or password, kept out of chat");
 const SIDE_COMMAND_DESCRIPTION = msg("Ask a side question in a new side chat");
@@ -135,7 +139,10 @@ export function useComposerMenuItems({
     pullRequestTextQuery === debouncedPullRequestTextQuery ? pullRequestTextQuery : null;
   const isPathTrigger = composerTriggerKind === "path";
   const environmentThreadShells = useVisibleThreadShells(isPathTrigger);
-  const projects = useProjects();
+  const allProjects = useProjects();
+  const botsRoot = useAtomValue(serverEnvironment.configValueAtom(environmentId))?.botsRoot;
+  const bots = allProjects.filter((project) => isBotProject(project, botsRoot));
+  const projects = allProjects.filter((project) => !isBotProject(project, botsRoot));
   // Mounts older settled threads matching the mention, here and on linked machines, which shells
   // may leave out.
   useThreadSearch(
@@ -223,6 +230,20 @@ export function useComposerMenuItems({
     if (!composerTrigger) return [];
     if (composerTrigger.kind === "path") {
       return [
+        // An answer to an agent's question goes to that agent, not to a bot.
+        ...(questionAttachmentTarget === null
+          ? matchComposerBotItems({
+              // A bot does not call itself.
+              bots: bots.filter((bot) => bot.workspaceRoot !== gitCwd),
+              environmentId,
+              query: composerTrigger.query,
+            }).map((item) => ({
+              ...item,
+              description: messages(BOT_DESCRIPTION),
+              pathKind: "directory" as const,
+              searchTarget: { environmentId, cwd: gitCwd, query: composerTrigger.query.trim() },
+            }))
+          : []),
         ...matchComposerThreadItems(
           {
             shells: environmentThreadShells,

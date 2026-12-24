@@ -5146,6 +5146,7 @@
   "8c71758430c45dfe": "Reduce the clipboard contents or save a smaller excerpt as a file.",
   "61f63d3502263578": ["Couldn't bring ", ["name"], " into this message"],
   "57a1ed5a183f619f": [["reason"], " Remove the chip or attach the file again."],
+  "fdb07d6509f37d90": "Bot",
   "32d97c0c50a5adc2": "The environment it came from is not connected.",
   "5e5f67876cc65fd5": "The environment it came from is not reachable right now.",
   "d74c7426ed29a425": "The original attachment is no longer available.",

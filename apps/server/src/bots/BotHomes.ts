@@ -29,7 +29,7 @@ import * as ThreadManagement from "../orchestration-v2/ThreadManagementService.t
 import * as ProjectService from "../project/ProjectService.ts";
 import * as ProviderRegistry from "../provider/ProviderRegistry.ts";
 import * as ServerSettings from "../serverSettings.ts";
-import { newBotFiles } from "./botFiles.ts";
+import { newBotFiles, resolveBotsRoot } from "./botFiles.ts";
 
 export class BotCreateError extends Schema.TaggedError<BotCreateError>()("BotCreateError", {
   folder: Schema.String,
@@ -103,7 +103,7 @@ const make = Effect.gen(function* () {
   const providers = yield* ProviderRegistry.ProviderRegistry;
   const settings = yield* ServerSettings.ServerSettingsService;
 
-  const root = path.resolve(config.baseDir, "bots");
+  const root = resolveBotsRoot(path, config.baseDir);
 
   const create: BotHomes["Service"]["create"] = Effect.fn("BotHomes.create")(function* (input) {
     const failed = (cause: unknown) => new BotCreateError({ folder: root, cause });

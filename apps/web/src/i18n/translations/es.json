@@ -5648,6 +5648,7 @@
   "8c71758430c45dfe": "Reduce el contenido del portapapeles o guarda un fragmento más pequeño como archivo.",
   "61f63d3502263578": ["No se pudo incorporar ", ["name"], " a este mensaje"],
   "57a1ed5a183f619f": [["reason"], " Quita el chip o vuelve a adjuntar el archivo."],
+  "fdb07d6509f37d90": "Bot",
   "32d97c0c50a5adc2": "El entorno del que procede no está conectado.",
   "5e5f67876cc65fd5": "No se puede acceder ahora mismo al entorno del que procede.",
   "d74c7426ed29a425": "El adjunto original ya no está disponible.",

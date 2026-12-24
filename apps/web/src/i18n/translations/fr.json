@@ -5686,6 +5686,7 @@
   "8c71758430c45dfe": "Réduisez le contenu du presse-papiers ou enregistrez un extrait plus court dans un fichier.",
   "61f63d3502263578": ["Impossible d’ajouter ", ["name"], " à ce message"],
   "57a1ed5a183f619f": [["reason"], " Retirez la puce ou joignez à nouveau le fichier."],
+  "fdb07d6509f37d90": "Bot",
   "32d97c0c50a5adc2": "L’environnement d’origine n’est pas connecté.",
   "5e5f67876cc65fd5": "L’environnement d’origine n’est pas joignable pour le moment.",
   "d74c7426ed29a425": "La pièce jointe d’origine n’est plus disponible.",

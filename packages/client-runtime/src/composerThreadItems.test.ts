@@ -2,6 +2,7 @@ import { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts/baseSchem
 import { describe, expect, it } from "vite-plus/test";
 
 import {
+  matchComposerBotItems,
   matchComposerEnvironmentItems,
   matchComposerProjectItems,
   matchComposerThreadItems,
@@ -217,4 +218,28 @@ describe("matchComposerEnvironmentItems", () => {
     expect(labelsFor("Ada’s MacBook Pro", "ada's")).toEqual(["Ada’s MacBook Pro"]);
     expect(labelsFor("Café Mac", "cafe")).toEqual(["Café Mac"]);
   });
+});
+
+it("offers this machine's bots by name, and all of them before anything is typed", () => {
+  const bot = (title: string, extra: Partial<ComposerProjectCandidate> = {}) => ({
+    id: ProjectId.make(title),
+    environmentId,
+    title,
+    workspaceRoot: `/t3/bots/${title}`,
+    ...extra,
+  });
+  const bots = [
+    bot("Scout"),
+    bot("小码"),
+    bot("Critic"),
+    bot("Old", { archivedAt: "2026-10-01T00:00:00.000Z" }),
+    bot("Remote", { environmentId: EnvironmentId.make("other") }),
+  ];
+  const labels = (query: string) =>
+    matchComposerBotItems({ bots, environmentId, query }).map((item) => item.label);
+  expect(labels("").toSorted()).toEqual(["Critic", "Scout", "小码"].toSorted());
+  expect(labels("小")).toEqual(["小码"]);
+  expect(matchComposerBotItems({ bots, environmentId, query: "SCO" })[0]?.path).toBe(
+    "/t3/bots/Scout",
+  );
 });

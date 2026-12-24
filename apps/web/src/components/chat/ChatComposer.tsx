@@ -168,6 +168,7 @@ import { buildDraftThreadRouteParams, buildThreadRouteParams } from "../../threa
 import { ComposerStashBadge } from "./ComposerStashBadge";
 import { ComposerStashMenu } from "./ComposerStashMenu";
 import { useComposerTriggerState } from "./useComposerTriggerState";
+import { stepMentionCategory } from "./composerMentionCategories";
 import { useComposerMenuItems } from "./useComposerMenuItems";
 import { useComposerMultilinePrompt } from "./useComposerMultilinePrompt";
 import {
@@ -1578,6 +1579,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     items: composerMenuItems,
     isLoading: isComposerMenuLoading,
     emptyState: composerMenuEmptyState,
+    mentionTabs,
   } = useComposerMenuItems({
     composerTrigger,
     environmentId,
@@ -1609,7 +1611,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
 
   const composerMenuOpen = Boolean(composerTrigger);
   const composerMenuSearchKey = composerTrigger
-    ? `${composerSuggestionListId}:${composerTrigger.kind}:${composerTrigger.query.trim().toLowerCase()}`
+    ? `${composerSuggestionListId}:${composerTrigger.kind}:${mentionTabs?.active ?? ""}:${composerTrigger.query.trim().toLowerCase()}`
     : null;
   const activeComposerMenuItemId = resolveComposerMenuActiveItemId({
     items: composerMenuItems,
@@ -2930,6 +2932,12 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     setComposerHighlightedSearchKey(composerMenuSearchKey);
   };
 
+  const switchMentionCategory = (step: 1 | -1) => {
+    if (!mentionTabs || mentionTabs.categories.length < 2) return false;
+    mentionTabs.onSelect(stepMentionCategory(mentionTabs.categories, mentionTabs.active, step));
+    return true;
+  };
+
   const blurMobileComposerAfterSend = () => {
     if (!isSoftwareKeyboardOpen) return;
     if (composerBlurFrameRef.current !== null) {
@@ -3361,6 +3369,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       setComposerHighlightedItemId,
       dismissComposerTrigger,
       nudgeComposerMenuHighlight,
+      switchMentionCategory,
       onSelectComposerItem,
       resolveActiveComposerTrigger,
       readComposerSnapshot,
@@ -5305,6 +5314,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                   isLoading={isComposerMenuLoading}
                   triggerKind={composerTriggerKind}
                   emptyStateText={composerMenuEmptyState}
+                  mentionTabs={mentionTabs}
                   activeItemId={activeComposerMenuItem?.id ?? null}
                   onHighlightedItemChange={onComposerMenuItemHighlightedStable}
                   onSelect={onSelectComposerItemStable}

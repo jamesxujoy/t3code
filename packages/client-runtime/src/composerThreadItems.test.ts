@@ -40,6 +40,9 @@ it("references projects by their host folder, leaving out other machines, archiv
   );
   expect(matchComposerProjectItems({ projects, environmentId, query: "shared" })).toEqual(expected);
   expect(matchComposerProjectItems({ projects, environmentId, query: "" })).toEqual([]);
+  expect(matchComposerProjectItems({ projects, environmentId, query: "", browse: true })).toEqual(
+    expected,
+  );
   expect(matchComposerProjectItems({ projects, environmentId, query: "missing" })).toEqual([]);
 
   const crowded = [

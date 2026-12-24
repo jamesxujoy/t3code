@@ -37,6 +37,7 @@ import { Badge } from "../ui/badge";
 import { Command, CommandGroup, CommandItem, CommandList } from "../ui/command";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 import { EnvironmentMachineIcon } from "../EnvironmentMachineIcon";
+import { ComposerMentionTabs, type ComposerMentionTabsModel } from "./ComposerMentionTabs";
 import { ProjectFavicon, type ProjectFaviconProject } from "../ProjectFavicon";
 import { PierreEntryIcon } from "./PierreEntryIcon";
 import { ProviderInstanceIcon } from "./ProviderInstanceIcon";
@@ -130,6 +131,8 @@ export const ComposerCommandMenu = memo(function ComposerCommandMenu(props: {
   isLoading: boolean;
   triggerKind: ComposerTriggerKind | null;
   emptyStateText?: string;
+  /** The `@` menu's categories, above the list. */
+  mentionTabs?: ComposerMentionTabsModel | null;
   activeItemId: string | null;
   onHighlightedItemChange: (itemId: string | null) => void;
   onSelect: (item: ComposerCommandItem) => void;
@@ -137,6 +140,8 @@ export const ComposerCommandMenu = memo(function ComposerCommandMenu(props: {
 }) {
   const gt = useGT();
   const m = useMessages();
+  // The menu grows upward, so the list keeps one height under tabs: they stay put as they switch.
+  const showsTabs = (props.mentionTabs?.categories.length ?? 0) > 1;
   const listRef = useRef<HTMLDivElement>(null);
   const highlightScrollTopRef = useRef<number | null>(null);
   const pointerHighlightedItemIdRef = useRef<string | null>(null);
@@ -254,6 +259,11 @@ export const ComposerCommandMenu = memo(function ComposerCommandMenu(props: {
           setDescriptionDismissed(true);
         }}
       >
+        {props.mentionTabs && showsTabs ? (
+          <div onMouseDown={(event) => event.preventDefault()}>
+            <ComposerMentionTabs {...props.mentionTabs} />
+          </div>
+        ) : null}
         {props.items.length > 0 ? (
           <CommandList
             id={props.listId}
@@ -261,7 +271,7 @@ export const ComposerCommandMenu = memo(function ComposerCommandMenu(props: {
               props.triggerKind ? m(LISTBOX_LABEL_BY_TRIGGER[props.triggerKind]) : undefined
             }
             className="min-h-0 scroll-pb-6"
-            scrollAreaClassName="max-h-72"
+            scrollAreaClassName={showsTabs ? "h-72" : "max-h-72"}
           >
             <CommandGroup>
               {props.items.map((item) => (
@@ -281,7 +291,7 @@ export const ComposerCommandMenu = memo(function ComposerCommandMenu(props: {
             </CommandGroup>
           </CommandList>
         ) : (
-          <div className="px-5 pt-3.5 pb-7">
+          <div className={cn("px-5 pt-3.5 pb-7", showsTabs && "h-72 min-h-0")}>
             <p className="text-secondary-label text-xs">
               {props.isLoading
                 ? props.triggerKind === "skill" || props.triggerKind === "slash-command"

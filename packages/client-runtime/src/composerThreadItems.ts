@@ -10,6 +10,13 @@ import { mSource, msg } from "gt-i18n";
 import type { M } from "gt-i18n";
 
 const COMPOSER_THREAD_RESULT_LIMIT = 5;
+/** One kind of result has the whole menu to itself. */
+const COMPOSER_BROWSE_RESULT_LIMIT = 30;
+
+/** `browse`: the menu shows only this kind, so it lists more, and lists before anything is typed. */
+interface ComposerBrowseInput {
+  readonly browse?: boolean | undefined;
+}
 
 export type ComposerProjectCandidate = Pick<
   EnvironmentProject,
@@ -17,11 +24,13 @@ export type ComposerProjectCandidate = Pick<
 >;
 
 /** Bots answer to `@` by name, and lead the list before anything is typed. */
-export function matchComposerBotItems<Project extends ComposerProjectCandidate>(input: {
-  bots: ReadonlyArray<Project>;
-  environmentId: EnvironmentId;
-  query: string;
-}) {
+export function matchComposerBotItems<Project extends ComposerProjectCandidate>(
+  input: {
+    bots: ReadonlyArray<Project>;
+    environmentId: EnvironmentId;
+    query: string;
+  } & ComposerBrowseInput,
+) {
   const query = foldSearchQuery(input.query);
   return input.bots
     .filter(
@@ -31,7 +40,7 @@ export function matchComposerBotItems<Project extends ComposerProjectCandidate>(
         foldSearchQuery(bot.title).includes(query),
     )
     .sort((left, right) => left.title.localeCompare(right.title))
-    .slice(0, 5)
+    .slice(0, input.browse ? COMPOSER_BROWSE_RESULT_LIMIT : 5)
     .map((bot) => ({
       id: `bot:${bot.environmentId}:${bot.id}`,
       type: "path" as const,
@@ -41,13 +50,15 @@ export function matchComposerBotItems<Project extends ComposerProjectCandidate>(
     }));
 }
 
-export function matchComposerProjectItems(input: {
-  projects: ReadonlyArray<ComposerProjectCandidate>;
-  environmentId: EnvironmentId;
-  query: string;
-}) {
+export function matchComposerProjectItems(
+  input: {
+    projects: ReadonlyArray<ComposerProjectCandidate>;
+    environmentId: EnvironmentId;
+    query: string;
+  } & ComposerBrowseInput,
+) {
   const query = foldSearchQuery(input.query);
-  if (query.length === 0) return [];
+  if (query.length === 0 && !input.browse) return [];
   const exact: ComposerProjectCandidate[] = [];
   const partial: ComposerProjectCandidate[] = [];
   for (const project of input.projects) {
@@ -61,7 +72,7 @@ export function matchComposerProjectItems(input: {
   }
   return exact
     .concat(partial)
-    .slice(0, 5)
+    .slice(0, input.browse ? COMPOSER_BROWSE_RESULT_LIMIT : 5)
     .map((project) => ({
       id: `project:${project.environmentId}:${project.id}`,
       type: "path" as const,
@@ -101,11 +112,11 @@ export function matchComposerThreadItems(
     now: number;
     /** This client's own opens, which rank like the palette's. */
     threadOpens: ThreadOpenLedger;
-  },
+  } & ComposerBrowseInput,
   resolve: M = mSource,
 ): ComposerThreadItem[] {
   const query = foldSearchQuery(input.query);
-  if (query.length === 0) return [];
+  if (query.length === 0 && !input.browse) return [];
   // Closing an unused side chat deletes it, so only one with a message is offered.
   const isOwnSideChat = (shell: ComposerThreadCandidate) =>
     shell.lineage.sideChat === true &&
@@ -122,14 +133,21 @@ export function matchComposerThreadItems(
       shell.delegatedFrom == null &&
       (isListedThreadLineage(shell.lineage) || isOwnSideChat(shell)),
   );
-  return rankSearchItems(candidates, (shell, options) =>
-    scoreThreadSearch(query, input.threadOpens.subject(shell, null), input.now, {
-      ...options,
-      picks: false,
-    }),
-  )
-    .slice(0, COMPOSER_THREAD_RESULT_LIMIT)
-    .map(({ item: shell }) => {
+  const lastUsed = (shell: ComposerThreadCandidate) => shell.latestUserMessageAt ?? "";
+  const matches =
+    query.length === 0
+      ? candidates.sort((left, right) =>
+          lastUsed(left) < lastUsed(right) ? 1 : lastUsed(left) > lastUsed(right) ? -1 : 0,
+        )
+      : rankSearchItems(candidates, (shell, options) =>
+          scoreThreadSearch(query, input.threadOpens.subject(shell, null), input.now, {
+            ...options,
+            picks: false,
+          }),
+        ).map(({ item }) => item);
+  return matches
+    .slice(0, input.browse ? COMPOSER_BROWSE_RESULT_LIMIT : COMPOSER_THREAD_RESULT_LIMIT)
+    .map((shell) => {
       const machine =
         shell.environmentId === input.environmentId
           ? undefined
@@ -175,11 +193,11 @@ export function matchComposerEnvironmentItems(
     linkedEnvironments: ReadonlyMap<EnvironmentId, string>;
     environmentId: EnvironmentId;
     query: string;
-  },
+  } & ComposerBrowseInput,
   resolve: M = mSource,
 ): ComposerEnvironmentItem[] {
   const query = foldSearchQuery(input.query);
-  if (query.length === 0) return [];
+  if (query.length === 0 && !input.browse) return [];
   const paired = new Set(input.environments.map((environment) => environment.environmentId));
   const linkedOnly = Array.from(input.linkedEnvironments, ([environmentId, label]) => ({
     environmentId,

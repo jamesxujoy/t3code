@@ -80,6 +80,8 @@ export function composerCommandKeyHandler(input: {
   readonly setComposerHighlightedItemId: Dispatch<SetStateAction<string | null>>;
   readonly dismissComposerTrigger: (trigger: ComposerTrigger | null) => void;
   readonly nudgeComposerMenuHighlight: (key: "ArrowDown" | "ArrowUp") => void;
+  /** Moves to the `@` menu's next or previous tab; false when it has no tabs. */
+  readonly switchMentionCategory: (step: 1 | -1) => boolean;
   readonly onSelectComposerItem: (item: ComposerCommandItem) => void;
   readonly resolveActiveComposerTrigger: () => { trigger: ComposerTrigger | null };
   readonly readComposerSnapshot: () => { value: string };
@@ -127,6 +129,7 @@ export function composerCommandKeyHandler(input: {
     setComposerHighlightedItemId,
     dismissComposerTrigger,
     nudgeComposerMenuHighlight,
+    switchMentionCategory,
     onSelectComposerItem,
     resolveActiveComposerTrigger,
     readComposerSnapshot,
@@ -266,6 +269,7 @@ export function composerCommandKeyHandler(input: {
         key === "ArrowUp" ||
         key === "Enter" ||
         key === "Tab" ||
+        key === "ArrowLeft" ||
         key === "ArrowRight")
         ? resolveActiveComposerTrigger().trigger
         : null;
@@ -279,6 +283,20 @@ export function composerCommandKeyHandler(input: {
       if (!menuIsActive) return false;
       dismissComposerTrigger(trigger);
       return true;
+    }
+    // Plain arrows switch tabs only right after `@`: past that they move the caret through the
+    // query, and moving it through older text must not get caught by a mention there.
+    if (
+      trigger?.kind === "path" &&
+      (key === "ArrowLeft" || key === "ArrowRight") &&
+      (event.altKey || trigger.query === "") &&
+      !event.shiftKey &&
+      !event.metaKey &&
+      !event.ctrlKey &&
+      !event.isComposing &&
+      event.keyCode !== 229
+    ) {
+      return switchMentionCategory(key === "ArrowRight" ? 1 : -1);
     }
     if (
       menuIsActive &&

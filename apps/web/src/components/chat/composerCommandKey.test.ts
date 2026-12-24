@@ -62,6 +62,7 @@ function setup(prompt: string, composerRichTextEnabled: boolean) {
     setComposerHighlightedItemId: vi.fn(),
     dismissComposerTrigger: vi.fn(),
     nudgeComposerMenuHighlight: vi.fn(),
+    switchMentionCategory: vi.fn(() => true),
     onSelectComposerItem: vi.fn(),
     resolveActiveComposerTrigger: () => ({ trigger: null }),
     readComposerSnapshot: () => ({ value: prompt }),
@@ -216,4 +217,24 @@ describe("composer menu arrows", () => {
       expect(onSelectComposerItem).toHaveBeenCalledTimes(1);
     },
   );
+});
+
+it("switches @ menu tabs with arrows right after @, and with Alt once a query is typed", () => {
+  const press = (query: string, key: string, modifiers: Partial<KeyboardEvent> = {}) => {
+    const { input } = setup(`@${query}`, false);
+    const switchMentionCategory = vi.fn(() => true);
+    const handled = composerCommandKeyHandler({
+      ...input,
+      switchMentionCategory,
+      resolveActiveComposerTrigger: () => ({
+        trigger: { kind: "path", query, rangeStart: 0, rangeEnd: query.length + 1 },
+      }),
+    })(key, { ...keyEvent(key, false), ...modifiers });
+    return handled ? switchMentionCategory.mock.calls : false;
+  };
+  expect(press("", "ArrowRight")).toEqual([[1]]);
+  expect(press("", "ArrowLeft")).toEqual([[-1]]);
+  expect(press("src", "ArrowLeft")).toBe(false);
+  expect(press("src", "ArrowLeft", { altKey: true })).toEqual([[-1]]);
+  expect(press("", "ArrowLeft", { isComposing: true })).toBe(false);
 });

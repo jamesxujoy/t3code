@@ -47,6 +47,13 @@ import { useEnvironmentQuery } from "~/state/query";
 import { useComposerPathSearch, useDebouncedValue, useThreadSearch } from "~/state/queries";
 import { rankPullRequestMatches } from "../pullRequest/pullRequestList.logic";
 import type { ComposerCommandItem } from "./ComposerCommandMenu";
+import type { ComposerMentionTabsModel } from "./ComposerMentionTabs";
+import {
+  moveMentionCategory,
+  resolveMentionCategoryOrder,
+  type MentionCategoryId,
+} from "./composerMentionCategories";
+import { updateClientSettings, useClientSettings } from "../../hooks/useSettings";
 import { matchComposerModelItems } from "./composerModelMentions";
 import type { ModelEsque } from "./providerIconUtils";
 import type { ProviderInstanceEntry } from "../../providerInstances";
@@ -226,74 +233,111 @@ export function useComposerMenuItems({
     machine: environmentMachines.get(identity.environmentId) ?? ("server" as const),
   }));
 
+  // An answer to an agent's question goes to that agent and carries no machines, so it offers
+  // neither bots nor machines. A bot does not call itself.
+  const answering = questionAttachmentTarget !== null;
+  const mentionableBots = answering ? [] : bots.filter((bot) => bot.workspaceRoot !== gitCwd);
+  const mentionOrder = resolveMentionCategoryOrder(
+    useClientSettings((settings) => settings.composerMentionOrder),
+  );
+  const categories = mentionOrder.filter(
+    (id) =>
+      (id !== "bots" || mentionableBots.length > 0) &&
+      (id !== "machines" || (offersMachines && !answering)),
+  );
+  const [chosenCategory, setChosenCategory] = useState<MentionCategoryId | null>(null);
+  // The next `@` starts on the first tab again.
+  if (!isPathTrigger && chosenCategory !== null) setChosenCategory(null);
+  const activeCategory =
+    chosenCategory !== null && categories.includes(chosenCategory)
+      ? chosenCategory
+      : (categories[0] ?? "all");
+  const mentionTabs: ComposerMentionTabsModel | null = isPathTrigger
+    ? {
+        categories,
+        active: activeCategory,
+        onSelect: setChosenCategory,
+        onMove: (id, target) =>
+          updateClientSettings({
+            composerMentionOrder: moveMentionCategory(mentionOrder, id, target),
+          }),
+      }
+    : null;
+  const showsFiles = activeCategory === "all" || activeCategory === "files";
+
   const items = ((): ComposerCommandItem[] => {
     if (!composerTrigger) return [];
     if (composerTrigger.kind === "path") {
-      return [
-        // An answer to an agent's question goes to that agent, not to a bot.
-        ...(questionAttachmentTarget === null
-          ? matchComposerBotItems({
-              // A bot does not call itself.
-              bots: bots.filter((bot) => bot.workspaceRoot !== gitCwd),
-              environmentId,
-              query: composerTrigger.query,
-            }).map((item) => ({
+      const query = composerTrigger.query;
+      const pathTarget = { environmentId, cwd: gitCwd, query: query.trim() };
+      const browse = activeCategory !== "all";
+      const itemsByCategory: Record<
+        Exclude<MentionCategoryId, "all">,
+        () => ComposerCommandItem[]
+      > = {
+        bots: () =>
+          matchComposerBotItems({ bots: mentionableBots, environmentId, query, browse }).map(
+            (item) => ({
               ...item,
               description: messages(BOT_DESCRIPTION),
               pathKind: "directory" as const,
-              searchTarget: { environmentId, cwd: gitCwd, query: composerTrigger.query.trim() },
-            }))
-          : []),
-        ...matchComposerThreadItems(
-          {
-            shells: environmentThreadShells,
-            environmentId,
-            linkedEnvironments,
-            excludeThreadId: activeThreadId,
-            query: composerTrigger.query,
-            now,
-            threadOpens,
-          },
-          messages,
-        ),
-        // An answer to an agent's question carries thread links, not machines.
-        ...(questionAttachmentTarget === null && offersMachines
-          ? matchComposerEnvironmentItems(
-              {
-                environments: mentionableEnvironments,
-                linkedEnvironments,
-                environmentId,
-                query: composerTrigger.query,
-              },
-              messages,
-            )
-          : []),
-        ...matchComposerModelItems({
-          instanceEntries: modelMentions.instanceEntries,
-          modelOptionsByInstance: modelMentions.modelOptionsByInstance,
-          query: composerTrigger.query,
-        }),
-        ...matchComposerProjectItems({
-          projects,
-          environmentId,
-          query: composerTrigger.query,
-        }).map((item) => ({
-          ...item,
-          pathKind: "directory" as const,
-          searchTarget: { environmentId, cwd: gitCwd, query: composerTrigger.query.trim() },
-        })),
-        ...workspaceEntries.entries.map((entry) => ({
-          id: `path:${entry.kind}:${entry.path}`,
-          type: "path" as const,
-          path: entry.path,
-          pathKind: entry.kind,
-          searchTarget: workspaceEntries.searchedTarget,
-          label: basenameOfPath(entry.path).normalize("NFC"),
-          description: entry.path
-            .slice(0, Math.max(0, entry.path.lastIndexOf("/")))
-            .normalize("NFC"),
-        })),
-      ];
+              searchTarget: pathTarget,
+            }),
+          ),
+        threads: () =>
+          matchComposerThreadItems(
+            {
+              shells: environmentThreadShells,
+              environmentId,
+              linkedEnvironments,
+              excludeThreadId: activeThreadId,
+              query,
+              now,
+              threadOpens,
+              browse,
+            },
+            messages,
+          ),
+        machines: () =>
+          matchComposerEnvironmentItems(
+            {
+              environments: mentionableEnvironments,
+              linkedEnvironments,
+              environmentId,
+              query,
+              browse,
+            },
+            messages,
+          ),
+        models: () =>
+          matchComposerModelItems({
+            instanceEntries: modelMentions.instanceEntries,
+            modelOptionsByInstance: modelMentions.modelOptionsByInstance,
+            query,
+            browse,
+          }),
+        projects: () =>
+          matchComposerProjectItems({ projects, environmentId, query, browse }).map((item) => ({
+            ...item,
+            pathKind: "directory" as const,
+            searchTarget: pathTarget,
+          })),
+        files: () =>
+          workspaceEntries.entries.map((entry) => ({
+            id: `path:${entry.kind}:${entry.path}`,
+            type: "path" as const,
+            path: entry.path,
+            pathKind: entry.kind,
+            searchTarget: workspaceEntries.searchedTarget,
+            label: basenameOfPath(entry.path).normalize("NFC"),
+            description: entry.path
+              .slice(0, Math.max(0, entry.path.lastIndexOf("/")))
+              .normalize("NFC"),
+          })),
+      };
+      return (activeCategory === "all" ? categories : [activeCategory]).flatMap((id) =>
+        id === "all" ? [] : itemsByCategory[id](),
+      );
     }
     if (composerTrigger.kind === "slash-command") {
       const builtInSlashCommandItems = [
@@ -483,7 +527,7 @@ export function useComposerMenuItems({
     return [];
   })();
   const isLoading =
-    (composerTriggerKind === "path" && workspaceEntries.isPending) ||
+    (composerTriggerKind === "path" && showsFiles && workspaceEntries.isPending) ||
     ((composerTriggerKind === "skill" || composerTriggerKind === "slash-command") &&
       workspaceSkillsScanning) ||
     (composerTriggerKind === "pull-request" &&
@@ -512,9 +556,11 @@ export function useComposerMenuItems({
         : gt`No pull requests found in this repository.`;
     }
     return composerTriggerKind === "path"
-      ? gt`No matching files or folders.`
+      ? showsFiles
+        ? gt`No matching files or folders.`
+        : gt`Nothing here matches.`
       : gt`No matching command.`;
   })();
 
-  return { items, isLoading, emptyState };
+  return { items, isLoading, emptyState, mentionTabs };
 }

@@ -496,7 +496,7 @@ function AutomationMessageRow({
     "";
 
   const revertTurnCount = row.revertTurnCount;
-  const promptLink = promptLinkFor(text);
+  const promptLink = promptLinkFor(text, ctx.activeThreadEnvironmentId);
   // Find reads the DOM, so a folded prompt stays mounted but hidden while find is open.
   const bodyMounted = expanded || ctx.findActive;
 
@@ -828,7 +828,7 @@ function UserTimelineRow({
     resolvedContext.text,
     (reference) => reference.label,
   );
-  const promptLink = promptLinkFor(plainText);
+  const promptLink = promptLinkFor(plainText, ctx.activeThreadEnvironmentId);
   const foldSummary = folded
     ? composerFileLinksToPlainText(
         plainText

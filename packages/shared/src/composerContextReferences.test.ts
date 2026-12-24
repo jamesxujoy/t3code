@@ -542,6 +542,18 @@ describe("threadLinkContextReferences", () => {
     ]);
   });
 
+  it("makes a chip of any server's link to a known thread, and leaves other sites' links", () => {
+    const own = "https://box.tailnet.ts.net/threads/env-1/t1";
+    const other = "https://forum.test/threads/env-9/t9";
+    const pasted = threadLinkContextReferences(
+      `${own} [Mine](t3code://threads/env-1/t1) ${other} \`${own}\``,
+      [],
+      ({ environmentId }) => (environmentId === "env-1" ? "Title" : undefined),
+    );
+    const chip = reference("env-1", "t1", "Title");
+    expect(pasted.text).toBe(`${chip} ${chip} ${other} \`${own}\``);
+  });
+
   it("names a chip from a written label's text when the thread is unknown here", () => {
     const pasted = threadLinkContextReferences(
       "[snake\\_case \\*notes\\*](t3-thread://v2/env-1/t1) [first\\\nsecond](t3-thread://v2/env-1/t2)",

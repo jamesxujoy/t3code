@@ -12,6 +12,7 @@ import {
   hostedThreadLink,
   parseThreadLinkHref,
   replaceThreadLinks,
+  shareLinkOrigin,
   threadLinkCandidates,
   threadLinkLabelText,
   threadLinkRefs,
@@ -301,7 +302,26 @@ describe("thread links", () => {
   });
 });
 
+describe("shareLinkOrigin", () => {
+  it("prefers a server other devices can reach, and never a third party's site", () => {
+    const app = "t3code://app";
+    expect(shareLinkOrigin(["https://box.tailnet.ts.net/", app], app)).toBe(
+      "https://box.tailnet.ts.net",
+    );
+    expect(shareLinkOrigin(["http://127.0.0.1:3773/", "http://100.64.0.1:3773"], app)).toBe(
+      "http://100.64.0.1:3773",
+    );
+    expect(shareLinkOrigin(["http://localhost:3773", undefined], app)).toBe(app);
+  });
+});
+
 describe("hosted thread links", () => {
+  it("reads a link to the installed app", () => {
+    const thread = ref("env.1", "mcp:1");
+    const link = hostedThreadLink(thread, "t3code://app");
+    expect(parseThreadLinkHref(link)).toEqual({ ...thread, hosted: true });
+  });
+
   it("reads either thread route on an app origin, and nothing else there", () => {
     const origins = ["https://t3.example.com:8443"];
     const thread = { environmentId: "env-1", threadId: "thread-1", hosted: true };

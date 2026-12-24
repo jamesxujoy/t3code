@@ -66,6 +66,11 @@ const attachedThreadContextPrefix = "thread_";
 
 // A pasted link (bare, Markdown, or hosted) names its thread; only this environment's can be read here.
 const candidateThreadIds = (threadId: ThreadId, environmentId: EnvironmentId) => {
+  // A copied link names whichever address its server was reached at, so any origin's counts here.
+  const copied = parseThreadLinkHref(threadId, [threadId]);
+  if (copied?.hosted) {
+    return copied.environmentId === environmentId ? [copied.threadId] : [];
+  }
   if (!hasThreadLinks(threadId)) {
     const ids = [threadId];
     if (

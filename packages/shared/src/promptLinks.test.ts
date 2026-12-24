@@ -132,8 +132,9 @@ describe("link round trips", () => {
       },
       provider: "claudeAgent",
       model: "opus",
+      origin: "https://box.tailnet.ts.net",
     });
-    const path = promptLinkAppPath(link);
+    const path = promptLinkAppPath(link, "https://box.tailnet.ts.net");
     expect(path).toBe(new URL(link).pathname + new URL(link).search);
     expect(new URL(link).searchParams.get("repo")).toBe("https://bitbucket.org/pingdotgg/t3code");
     const parsed = parseNewThreadLink(new URL(link).search, {
@@ -143,6 +144,17 @@ describe("link round trips", () => {
     expect(parsed.ok && parsed.value.kind === "new" && parsed.value.prompt.text).toBe(
       "Swear count & rating?",
     );
+  });
+
+  it("opens links in the installed app when there is no server address to share", () => {
+    const link = buildNewThreadLink({ prompt: "a & b", origin: "t3code://app" });
+    expect(promptLinkAppPath(link)).toBe("/new?prompt=a+%26+b");
+    const thread = hostedThreadLink(
+      { environmentId: EnvironmentId.make("env-1"), threadId: ThreadId.make("mcp:1") },
+      "t3code://app",
+    );
+    expect(thread).toBe("t3code://threads/env-1/mcp%3A1");
+    expect(promptLinkAppPath(thread)).toBe("/env-1/mcp%3A1");
   });
 
   it("opens a copied thread link in the app at that thread", () => {

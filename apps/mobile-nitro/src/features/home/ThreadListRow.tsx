@@ -72,6 +72,7 @@ import { Text, View } from "nitro-ui-renderer";
 import { ThreadJumpHintBadge } from "../keyboard/ThreadJumpHintBadge.tsx";
 import { useSecondClock } from "../../lib/useSecondClock.ts";
 import { type MessageResolver, useMessages } from "../../i18n/messages.ts";
+import { copiedLinkOrigin } from "../../state/shareLinks.ts";
 import { selectSplitDetail, useSplitRole } from "../../navigation/splitView.ts";
 import type { DetailRoutes } from "../../routes.ts";
 import { beginNewChat, updateNewChat } from "../../state/newChat.ts";
@@ -1351,7 +1352,7 @@ function ThreadListRowView(props: ThreadRowData) {
           threadChipCopyTarget(
             { environmentId: thread.environmentId, threadId: thread.id },
             thread.title,
-            undefined,
+            copiedLinkOrigin(thread.environmentId),
             m,
           ).value,
         );

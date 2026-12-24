@@ -17,7 +17,13 @@ import { unified } from "unified";
 
 import { expandAssistantCitationsForProvider } from "./assistantCitations.ts";
 import { graphemeCutIndex, trimCutPrefix } from "./String.ts";
-import { replaceThreadLinks, threadLinkCandidates, threadLinkLabelText } from "./threadLinks.ts";
+import {
+  replaceThreadLinks,
+  threadLinkCandidates,
+  threadLinkLabelText,
+  type ThreadLink,
+  withCopiedThreadLinks,
+} from "./threadLinks.ts";
 
 const CONTEXT_PROTOCOL = "t3-context:";
 const COMPOSER_CONTEXT_HREF_PREFIX = `${CONTEXT_PROTOCOL}//v1/`;
@@ -136,7 +142,15 @@ export function threadLinkContextReferences(
   const copiedById = copied.length
     ? new Map(copied.map((record) => [record.contextId, record]))
     : null;
-  const rewritten = replaceThreadLinks(text, (link, label) => {
+  const isKnown = (ref: ScopedThreadRef) =>
+    copied.some(
+      (record) =>
+        record.kind === "thread" &&
+        "threadId" in record &&
+        record.environmentId === ref.environmentId &&
+        record.threadId === ref.threadId,
+    ) || title(ref) !== undefined;
+  const toChip = (link: ThreadLink, label: string | undefined) => {
     if (link.environmentId === null) return undefined;
     const candidates = threadLinkCandidates(link, link.environmentId);
     const found =
@@ -177,7 +191,10 @@ export function threadLinkContextReferences(
     if (contextId === undefined) return undefined;
     records.set(record.contextId, record);
     return formatComposerContextReference({ ...record, contextId });
-  });
+  };
+  const rewritten = withCopiedThreadLinks(text, isKnown, (readable) =>
+    replaceThreadLinks(readable, toChip),
+  );
   return { text: rewritten, records: [...records.values()] };
 }
 

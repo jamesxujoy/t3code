@@ -98,6 +98,15 @@ it.effect("points a bare uuid at the mcp: thread it belongs to", () =>
   }),
 );
 
+it.effect("points a link copied from this server's own address at the thread it names", () =>
+  Effect.gen(function* () {
+    const link = `https://box.tailnet.ts.net/threads/${encodeURIComponent(client.environmentId)}/${bareId}`;
+    const error = yield* readBare([bareId], client, ThreadId.make(link));
+
+    expect(error.message).toContain(`Did you mean \`${bareId}\`?`);
+  }),
+);
+
 it.effect("points an attached thread's thread_ context id at the thread it names", () =>
   Effect.gen(function* () {
     const error = yield* readBare([bareId], client, ThreadId.make(`thread_${bareId}`));

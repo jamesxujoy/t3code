@@ -28,7 +28,7 @@ const importAll =
 
 describe("importPastedComposerText", () => {
   it("pastes a copied thread link back as the chip it was copied from", () => {
-    const target = threadChipCopyTarget(thread, "Fix the login flow");
+    const target = threadChipCopyTarget(thread, "Fix the login flow", "https://box.tailnet.ts.net");
     const imported: Array<ComposerContextClipboardFragment> = [];
     const paste = clipboard({
       "text/plain": `See ${target.value}`,
@@ -41,7 +41,7 @@ describe("importPastedComposerText", () => {
   });
 
   it("only keeps the paste inline when it references the copied thread on its machine", () => {
-    const target = threadChipCopyTarget(thread, "Fix the login flow");
+    const target = threadChipCopyTarget(thread, "Fix the login flow", "https://box.tailnet.ts.net");
     const other = "https://app.t3.codes/threads/env-2/thread-1";
     const paste = (text: string) =>
       clipboard({

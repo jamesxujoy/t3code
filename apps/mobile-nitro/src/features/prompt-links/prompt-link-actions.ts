@@ -1,3 +1,4 @@
+import type { EnvironmentId } from "@t3tools/contracts";
 import type { ScopedThreadRef } from "@t3tools/contracts";
 import { buildNewThreadLink, type LinkedPrompt } from "@t3tools/shared/promptLinks";
 import { msg } from "gt-i18n";
@@ -12,6 +13,7 @@ import {
 import { alert, copyText, showAlert } from "../../ui/uikit.ts";
 import { queueComposerDraft } from "../thread/Composer.tsx";
 import { linkedThreadDraftAction } from "./prompt-link-model.ts";
+import { copiedLinkOrigin } from "../../state/shareLinks.ts";
 
 export function showPromptLinkNotice(notice: string): void {
   alert(m(msg("Prompt from a link")), notice);
@@ -55,6 +57,6 @@ export async function applyLinkedPromptToThreadDraft(
   if (index === 1) replaceDraftWithPrompt(ref, draftKey, prompt.text);
 }
 
-export function copyPromptLink(prompt: string): void {
-  copyText(buildNewThreadLink({ prompt }));
+export function copyPromptLink(prompt: string, environmentId: EnvironmentId): void {
+  copyText(buildNewThreadLink({ prompt, origin: copiedLinkOrigin(environmentId) }));
 }

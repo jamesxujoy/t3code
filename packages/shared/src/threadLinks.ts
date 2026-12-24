@@ -7,6 +7,7 @@ import remarkParse from "remark-parse";
 import { unified, type Processor } from "unified";
 
 import { DEFAULT_HOSTED_APP_URL } from "./connectAuth.ts";
+import { isLocalLoopbackHost } from "./hostClassification.ts";
 import { UNFINISHED_DRIVE_PATH } from "./markdownLinks.ts";
 import { remarkKeepWindowsPaths } from "./markdownWindowsPaths.ts";
 import { parseUrl } from "./url.ts";
@@ -192,12 +193,34 @@ const hostedSegment = (id: string) =>
     (character) => `%${character.charCodeAt(0).toString(16).toUpperCase()}`,
   );
 
-/** Opens the thread from anywhere: the hosted app offers the desktop app, the mobile app, or itself. */
-export function hostedThreadLink(ref: ScopedThreadRef, origin = DEFAULT_HOSTED_APP_URL): string {
-  const path = `/threads/${hostedSegment(ref.environmentId)}/${hostedSegment(ref.threadId)}`;
-  return new URL(path, origin).toString();
+const WEB_ORIGIN = /^https?:/i;
+
+/**
+ * Where a copied link points: the first server other devices can reach, else `appUrl`, whose
+ * custom scheme opens the installed app. A link never goes through a third party's site.
+ */
+export function shareLinkOrigin(
+  serverUrls: ReadonlyArray<string | null | undefined>,
+  appUrl: string,
+): string {
+  for (const value of serverUrls) {
+    const url = value ? parseUrl(value) : null;
+    if (url && WEB_ORIGIN.test(url.protocol) && !isLocalLoopbackHost(url.hostname)) {
+      return url.origin;
+    }
+  }
+  return appUrl;
 }
 
+/** Opens the thread in the web app at `origin`, or in the installed app when `origin` is its scheme. */
+export function hostedThreadLink(ref: ScopedThreadRef, origin = DEFAULT_HOSTED_APP_URL): string {
+  const path = `/threads/${hostedSegment(ref.environmentId)}/${hostedSegment(ref.threadId)}`;
+  return WEB_ORIGIN.test(origin)
+    ? new URL(path, origin).toString()
+    : `${new URL(origin).protocol}/${path}`;
+}
+
+const APP_THREAD_PREFIX = /^t3code(?:-[a-z]+)?:\/\/threads\//;
 const HOSTED_PATH = new RegExp(`^(${HOSTED_SEGMENT})/(${HOSTED_SEGMENT})$`);
 
 function parseHostedThreadLinkPath(path: string): ThreadLink | null {
@@ -252,6 +275,8 @@ export function parseThreadLinkHref(
   if (href.startsWith(HOSTED_PREFIX)) {
     return parseHostedThreadLinkPath(href.slice(HOSTED_PREFIX.length));
   }
+  const appPrefix = APP_THREAD_PREFIX.exec(href);
+  if (appPrefix) return parseHostedThreadLinkPath(href.slice(appPrefix[0].length));
   if (appOrigins.length > 0 && /^https?:/i.test(href)) return parseAppThreadLink(href, appOrigins);
   if (href.startsWith(V1_PREFIX)) {
     const threadId = Option.getOrNull(decodeThreadId(href.slice(V1_PREFIX.length)));
@@ -368,7 +393,38 @@ export function formatThreadLink(ref: ThreadLink, label?: string): string {
   return cleaned ? `[${cleaned}](${destination})` : `<${href}>`;
 }
 
-/** What a person copies out of T3 Code: a Markdown link that opens the thread anywhere. */
+const COPIED_LINK = new RegExp(
+  String.raw`(?:https?:\/\/[^\s/<>()[\]]+|t3code(?:-[a-z]+)?:\/)\/threads\/${HOSTED_SEGMENT}\/${HOSTED_SEGMENT}`,
+  "g",
+);
+
+/**
+ * Runs `rewrite` with links copied from any server readable as thread links. A web address says
+ * nothing about serving T3 Code, so only those naming an `isKnown` thread count. Links `rewrite`
+ * leaves alone come back as written.
+ */
+export function withCopiedThreadLinks(
+  markdown: string,
+  isKnown: (ref: ScopedThreadRef) => boolean,
+  rewrite: (markdown: string) => string,
+): string {
+  const written = new Map<string, string>();
+  const readable = markdown.replace(COPIED_LINK, (href) => {
+    if (href.startsWith(HOSTED_PREFIX)) return href;
+    const link = parseThreadLinkHref(href, [href]);
+    if (!link || link.environmentId === null) return href;
+    const ref = { environmentId: link.environmentId, threadId: link.threadId };
+    if (!isKnown(ref)) return href;
+    const hosted = hostedThreadLink(ref);
+    written.set(hosted, href);
+    return hosted;
+  });
+  let result = rewrite(readable);
+  for (const [hosted, href] of written) result = result.replaceAll(hosted, () => href);
+  return result;
+}
+
+/** What a person copies out of T3 Code: a Markdown link that opens the thread. */
 export function formatHostedThreadLink(
   ref: ScopedThreadRef,
   label: string,

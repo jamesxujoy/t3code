@@ -67,6 +67,8 @@ describe("writePngToClipboard", () => {
   });
 });
 
+const linkOrigin = (environmentId: EnvironmentId) => `https://${environmentId}.test`;
+
 describe("resolveActiveReferenceCopyTarget", () => {
   const envId = EnvironmentId.make("env-1");
   const threadRef = { environmentId: envId, threadId: ThreadId.make("thread-1") };
@@ -89,6 +91,7 @@ describe("resolveActiveReferenceCopyTarget", () => {
   it("copies the browser URL when a loaded browser tab is active", () => {
     expect(
       resolveActiveReferenceCopyTarget({
+        linkOrigin,
         activeSurface: { id: "browser:tab-1", kind: "preview", resourceId: "tab-1" },
         browserUrl: "https://example.com/docs",
         thread: { ...thread, pullRequests: [linkedPr] },
@@ -104,13 +107,14 @@ describe("resolveActiveReferenceCopyTarget", () => {
   it("falls back to the thread reference when a browser tab is blank", () => {
     expect(
       resolveActiveReferenceCopyTarget({
+        linkOrigin,
         activeSurface: { id: "browser:new", kind: "preview", resourceId: null },
         browserUrl: null,
         thread,
       }),
     ).toMatchObject({
       kind: "thread",
-      value: "https://app.t3.codes/threads/env-1/thread-1",
+      value: "https://env-1.test/threads/env-1/thread-1",
       paletteTitle: "Copy thread",
       successTitle: "Thread copied",
     });
@@ -119,6 +123,7 @@ describe("resolveActiveReferenceCopyTarget", () => {
   it("copies the open PR or MR link and returns null while an open PR is still loading", () => {
     expect(
       resolveActiveReferenceCopyTarget({
+        linkOrigin,
         activeSurface: {
           id: "pull-request:gitlab.com:group/repo#42",
           kind: "pull-request",
@@ -139,6 +144,7 @@ describe("resolveActiveReferenceCopyTarget", () => {
 
     expect(
       resolveActiveReferenceCopyTarget({
+        linkOrigin,
         activeSurface: {
           id: "pull-request:github.com:pingdotgg/t3code#14",
           kind: "pull-request",
@@ -155,6 +161,7 @@ describe("resolveActiveReferenceCopyTarget", () => {
   it("copies the open issue link and returns null while an open issue is still loading", () => {
     expect(
       resolveActiveReferenceCopyTarget({
+        linkOrigin,
         activeSurface: {
           id: "issue:github:owner/repo#7",
           kind: "issue",
@@ -175,6 +182,7 @@ describe("resolveActiveReferenceCopyTarget", () => {
 
     expect(
       resolveActiveReferenceCopyTarget({
+        linkOrigin,
         activeSurface: {
           id: "issue:github:owner/repo#7",
           kind: "issue",
@@ -192,6 +200,7 @@ describe("resolveActiveReferenceCopyTarget", () => {
   it("copies file and folder paths for file and files surfaces", () => {
     expect(
       resolveActiveReferenceCopyTarget({
+        linkOrigin,
         activeSurface: {
           id: "file:src/app.ts",
           kind: "file",
@@ -211,6 +220,7 @@ describe("resolveActiveReferenceCopyTarget", () => {
 
     expect(
       resolveActiveReferenceCopyTarget({
+        linkOrigin,
         activeSurface: { id: "files", kind: "files" },
         workspaceRoot: "/repo",
         thread,
@@ -226,6 +236,7 @@ describe("resolveActiveReferenceCopyTarget", () => {
   it("copies turn file paths and commit SHAs in diff surfaces, falling back for branch diffs", () => {
     expect(
       resolveActiveReferenceCopyTarget({
+        linkOrigin,
         activeSurface: { id: "diff", kind: "diff" },
         diffSelection: {
           kind: "turn",
@@ -244,6 +255,7 @@ describe("resolveActiveReferenceCopyTarget", () => {
 
     expect(
       resolveActiveReferenceCopyTarget({
+        linkOrigin,
         activeSurface: { id: "diff", kind: "diff" },
         diffSelection: { kind: "commit", sha: "abc1234", baseRef: "main" },
         thread,
@@ -257,6 +269,7 @@ describe("resolveActiveReferenceCopyTarget", () => {
 
     expect(
       resolveActiveReferenceCopyTarget({
+        linkOrigin,
         activeSurface: { id: "diff", kind: "diff" },
         diffSelection: { kind: "branch", baseRef: "main" },
         thread: { ...thread, pullRequests: [linkedPr] },
@@ -270,6 +283,7 @@ describe("resolveActiveReferenceCopyTarget", () => {
   it("copies side chat and linked thread references when open in the right panel", () => {
     expect(
       resolveActiveReferenceCopyTarget({
+        linkOrigin,
         activeSurface: {
           id: "thread:side-1",
           kind: "thread",
@@ -281,13 +295,14 @@ describe("resolveActiveReferenceCopyTarget", () => {
       }),
     ).toMatchObject({
       kind: "thread",
-      value: "https://app.t3.codes/threads/env-1/side-1",
+      value: "https://env-1.test/threads/env-1/side-1",
       description: "Side investigation",
       successTitle: "Thread copied",
     });
 
     expect(
       resolveActiveReferenceCopyTarget({
+        linkOrigin,
         activeSurface: {
           id: "linked-thread:env-1:env-2:remote-1",
           kind: "linked-thread",
@@ -301,7 +316,7 @@ describe("resolveActiveReferenceCopyTarget", () => {
       }),
     ).toMatchObject({
       kind: "thread",
-      value: "https://app.t3.codes/threads/env-2/remote-1",
+      value: "https://env-2.test/threads/env-2/remote-1",
       description: "Remote thread",
       successTitle: "Thread copied",
     });
@@ -310,16 +325,18 @@ describe("resolveActiveReferenceCopyTarget", () => {
   it("preserves thread and linked PR fallback when the right panel is closed", () => {
     expect(
       resolveActiveReferenceCopyTarget({
+        linkOrigin,
         activeSurface: null,
         thread,
       }),
     ).toMatchObject({
       kind: "thread",
-      value: "https://app.t3.codes/threads/env-1/thread-1",
+      value: "https://env-1.test/threads/env-1/thread-1",
     });
 
     expect(
       resolveActiveReferenceCopyTarget({
+        linkOrigin,
         activeSurface: null,
         thread: { ...thread, pullRequests: [linkedPr] },
       }),
@@ -345,6 +362,7 @@ describe("copyActiveReference", () => {
     const closeSpy = vi.spyOn(toastManager, "close").mockImplementation(() => undefined);
 
     const target = resolveActiveReferenceCopyTarget({
+      linkOrigin,
       activeSurface: { id: "browser:tab-1", kind: "preview", resourceId: "tab-1" },
       browserUrl: "https://example.com/",
       thread: null,

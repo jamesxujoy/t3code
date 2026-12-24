@@ -49,6 +49,7 @@ import { Image, Text, View } from "nitro-ui-renderer";
 import type { View as NativeView } from "nitro-ui-renderer/hybrids";
 
 import { m, type MessageResolver, useMessages } from "../../i18n/messages.ts";
+import { copiedLinkOrigin } from "../../state/shareLinks.ts";
 import { copyText, openUrl } from "../../platform/native.ts";
 import type { DetailRoutes } from "../../routes.ts";
 import { refreshAssetUrl, useAssetUrlState, useImageAssetUrlState } from "../../state/assets.ts";
@@ -667,7 +668,8 @@ function runLinkMenuAction(
       return;
     case "copy-thread-link":
       if (target.kind === "thread") {
-        copyText(hostedThreadLink(linkedThreadRef(target.link, threadRef.environmentId)));
+        const linked = linkedThreadRef(target.link, threadRef.environmentId);
+        copyText(hostedThreadLink(linked, copiedLinkOrigin(linked.environmentId)));
       }
       return;
     case "copy-full-path":

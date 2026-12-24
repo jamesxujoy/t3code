@@ -1,3 +1,4 @@
+import type { EnvironmentId } from "@t3tools/contracts";
 import * as Dialog from "../../components/ui/Dialog";
 import { buildNewThreadLink, type LinkedPrompt } from "@t3tools/shared/promptLinks";
 import { getMessages, msg, type M } from "gt-react-native";
@@ -10,6 +11,7 @@ import {
   waitForComposerDraftsLoaded,
 } from "../../state/use-composer-drafts";
 import { linkedThreadDraftAction, promptLinkNotice } from "./prompt-link-model";
+import { copiedLinkOrigin } from "../../state/shareLinks";
 
 export function showPromptLinkNotice(m: M, notice: string): void {
   Dialog.alert(m(msg("Prompt from a link")), notice);
@@ -51,9 +53,14 @@ export async function applyLinkedPromptToThreadDraft(
   ]);
 }
 
-export async function copyPromptLink(prompt: string): Promise<void> {
+export async function copyPromptLink(prompt: string, environmentId: EnvironmentId): Promise<void> {
   const m = await getMessages();
-  if (!(await tryCopyTextWithHaptic(buildNewThreadLink({ prompt }), { target: "prompt link" }))) {
+  if (
+    !(await tryCopyTextWithHaptic(
+      buildNewThreadLink({ prompt, origin: copiedLinkOrigin(environmentId) }),
+      { target: "prompt link" },
+    ))
+  ) {
     Dialog.alert(m(msg("Could not copy")), m(msg("Try again.")));
   }
 }

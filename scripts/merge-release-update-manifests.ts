@@ -42,9 +42,15 @@ function pairArchitectures(
   });
 }
 
+interface ReleaseUpdateManifestOptions {
+  readonly withoutMacos?: boolean;
+  /** The x64 manifest then becomes the channel's manifest as it is. */
+  readonly windowsX64Only?: boolean;
+}
+
 function planReleaseUpdateManifestMerges(
   fileNames: ReadonlyArray<string>,
-  withoutMacos: boolean,
+  options: ReleaseUpdateManifestOptions,
 ): ReadonlyArray<ReleaseUpdateManifestMerge> {
   const macArm64 = new Map<string, string>();
   const macX64 = new Map<string, string>();
@@ -73,7 +79,7 @@ function planReleaseUpdateManifestMerges(
   // electron-builder names the macOS arm64 manifest without an arch suffix,
   // so the merged macOS feed keeps that name; Windows gets `<channel>.yml`.
   return [
-    ...(withoutMacos ? [] : pairArchitectures("macOS", macArm64, macX64)).map(
+    ...(options.withoutMacos ? [] : pairArchitectures("macOS", macArm64, macX64)).map(
       ({ arm64, x64 }): ReleaseUpdateManifestMerge => ({
         platform: "mac",
         primary: arm64,
@@ -81,7 +87,7 @@ function planReleaseUpdateManifestMerges(
         output: arm64,
       }),
     ),
-    ...pairArchitectures("Windows", winArm64, winX64).map(
+    ...(options.windowsX64Only ? [] : pairArchitectures("Windows", winArm64, winX64)).map(
       ({ channel, arm64, x64 }): ReleaseUpdateManifestMerge => ({
         platform: "win",
         primary: x64,
@@ -93,14 +99,25 @@ function planReleaseUpdateManifestMerges(
 }
 
 export const mergeReleaseUpdateManifestFiles = Effect.fn("mergeReleaseUpdateManifestFiles")(
-  function* (releaseAssetsDirArg: string, options: { readonly withoutMacos?: boolean } = {}) {
+  function* (releaseAssetsDirArg: string, options: ReleaseUpdateManifestOptions = {}) {
     const fs = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
     const releaseAssetsDir = path.resolve(releaseAssetsDirArg);
-    const plans = planReleaseUpdateManifestMerges(
-      yield* fs.readDirectory(releaseAssetsDir),
-      options.withoutMacos ?? false,
-    );
+    const fileNames = yield* fs.readDirectory(releaseAssetsDir);
+    const plans = planReleaseUpdateManifestMerges(fileNames, options);
+
+    if (options.windowsX64Only) {
+      const manifests = fileNames.filter((fileName) => fileName.endsWith("-win-x64.yml"));
+      if (manifests.length === 0) {
+        throw new Error("Incomplete Windows updater manifests: no x64 manifest found.");
+      }
+      for (const fileName of manifests) {
+        yield* fs.rename(
+          path.join(releaseAssetsDir, fileName),
+          path.join(releaseAssetsDir, fileName.replace("-win-x64.yml", ".yml")),
+        );
+      }
+    }
 
     yield* Effect.forEach(
       plans,
@@ -133,9 +150,13 @@ export const mergeReleaseUpdateManifestsCommand = Command.make(
       Flag.withDescription("The release has no macOS builds, so expect no macOS manifests."),
       Flag.withDefault(false),
     ),
+    windowsX64Only: Flag.Boolean("windows-x64-only").pipe(
+      Flag.withDescription("The release has no Windows arm64 build, so expect no manifest for it."),
+      Flag.withDefault(false),
+    ),
   },
-  ({ releaseAssetsDir, withoutMacos }) =>
-    mergeReleaseUpdateManifestFiles(releaseAssetsDir, { withoutMacos }),
+  ({ releaseAssetsDir, withoutMacos, windowsX64Only }) =>
+    mergeReleaseUpdateManifestFiles(releaseAssetsDir, { withoutMacos, windowsX64Only }),
 ).pipe(
   Command.withDescription("Require and merge complete arm64/x64 desktop updater manifest pairs."),
 );

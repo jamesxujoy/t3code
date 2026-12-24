@@ -65,6 +65,27 @@ it.layer(NodeServices.layer)("merge release update manifests", (it) => {
     }),
   );
 
+  it.effect("keeps a lone Windows x64 manifest as the channel's manifest", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const releaseAssetsDir = yield* fs.makeTempDirectoryScoped({
+        prefix: "merge-release-update-manifests-x64-only-",
+      });
+      const options = { withoutMacos: true, windowsX64Only: true };
+      const refused = yield* mergeReleaseUpdateManifestFiles(releaseAssetsDir, options).pipe(
+        Effect.exit,
+      );
+      assert.include(String(refused), "Incomplete Windows updater manifests");
+
+      const x64 = manifest("T3-Code-1.2.3-x64.exe");
+      yield* fs.writeFileString(path.join(releaseAssetsDir, "latest-win-x64.yml"), x64);
+      yield* mergeReleaseUpdateManifestFiles(releaseAssetsDir, options);
+      assert.deepEqual(yield* fs.readDirectory(releaseAssetsDir), ["latest.yml"]);
+      assert.equal(yield* fs.readFileString(path.join(releaseAssetsDir, "latest.yml")), x64);
+    }),
+  );
+
   it.effect.each([
     {
       platform: "macOS",

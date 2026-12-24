@@ -1,16 +1,15 @@
+import { CommandId, ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { ModelSelection } from "@t3tools/contracts/modelSelection";
+import type {
+  BotCreateInput,
+  BotCreateResult,
+  BotOpenHomeResult,
+} from "@t3tools/contracts/project";
+import { isProviderAvailable, type ServerProvider } from "@t3tools/contracts/server";
 import {
-  type BotCreateInput,
-  type BotCreateResult,
-  type BotOpenHomeResult,
-  CommandId,
-  isProviderAvailable,
-  type ModelSelection,
-  ProjectId,
-  type ServerProvider,
+  resolveProjectProviderInstanceEnabled,
   type ServerSettings as ServerSettingsValues,
-  ThreadId,
-} from "@t3tools/contracts";
-import { resolveProjectProviderInstanceEnabled } from "@t3tools/contracts";
+} from "@t3tools/contracts/settings";
 import { newProjectFolderName } from "@t3tools/shared/path";
 import { resolveProjectSettings } from "@t3tools/shared/projectSettings";
 import { resolveNewThreadModelSelection } from "@t3tools/shared/usageLimits";

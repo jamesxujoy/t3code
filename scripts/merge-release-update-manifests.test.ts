@@ -46,6 +46,25 @@ it.layer(NodeServices.layer)("merge release update manifests", (it) => {
     }),
   );
 
+  it.effect("merges a release built without macOS only when told it has none", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const releaseAssetsDir = yield* fs.makeTempDirectoryScoped({
+        prefix: "merge-release-update-manifests-no-macos-",
+      });
+      yield* Effect.forEach(["latest-win-arm64.yml", "latest-win-x64.yml"], (fileName) =>
+        fs.writeFileString(path.join(releaseAssetsDir, fileName), manifest(fileName)),
+      );
+
+      const refused = yield* mergeReleaseUpdateManifestFiles(releaseAssetsDir).pipe(Effect.exit);
+      assert.include(String(refused), "Incomplete macOS updater manifests");
+
+      yield* mergeReleaseUpdateManifestFiles(releaseAssetsDir, { withoutMacos: true });
+      assert.deepEqual(yield* fs.readDirectory(releaseAssetsDir), ["latest.yml"]);
+    }),
+  );
+
   it.effect.each([
     {
       platform: "macOS",

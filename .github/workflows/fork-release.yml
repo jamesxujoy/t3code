@@ -271,7 +271,7 @@ jobs:
           path: release-assets
 
       - name: Merge updater manifests
-        run: node scripts/merge-release-update-manifests.ts release-assets
+        run: node scripts/merge-release-update-manifests.ts ${{ !inputs.macos && '--without-macos' || '' }} release-assets
 
       # `t3 update` and the install scripts verify archives against this file.
       - name: Write CLI archive checksums

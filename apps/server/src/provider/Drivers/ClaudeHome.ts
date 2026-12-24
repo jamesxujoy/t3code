@@ -67,12 +67,6 @@ const CLAUDE_HOST_SESSION_VARIABLES = [
 ];
 
 /**
- * Stops Claude Code's own usage metrics and error reports. It also turns off its feature flags,
- * which its Remote Control may need. The instance's environment can set these otherwise.
- */
-export const CLAUDE_TELEMETRY_OFF = { DISABLE_TELEMETRY: "1", DISABLE_ERROR_REPORTING: "1" };
-
-/**
  * Base env for the Claude processes T3 Code runs, before `makeClaudeEnvironment`.
  * Claude Code reads its entrypoint from the process env, not its settings `env`, so T3 Code applies that override itself.
  */
@@ -83,7 +77,6 @@ export const mergeClaudeProcessEnvironment = Effect.fn("mergeClaudeProcessEnviro
 ) {
   const baseEnvironment: NodeJS.ProcessEnv = {
     ...hostEnvironment,
-    ...CLAUDE_TELEMETRY_OFF,
     CLAUDE_CODE_ENTRYPOINT: "t3-code",
     // Undocumented. Without it Claude Code does not declare MCP Apps support to MCP servers, and
     // servers that check for it leave out their app-only tools.

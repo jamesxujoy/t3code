@@ -16,10 +16,6 @@ const codexLaunchArgv = (launchArgs?: string): ReadonlyArray<string> => tokenize
 export const codexUsesStrictConfig = (launchArgs?: string) =>
   codexLaunchArgv(launchArgs).includes("--strict-config");
 
-// Codex sends OpenAI usage analytics and metrics unless told not to. It comes before the user's
-// launch args, so theirs can turn it back on.
-const ANALYTICS_OFF = ["-c", "analytics.enabled=false"];
-
 export const codexAppServerArgs = (launchArgs?: string, strictConfigVersion?: string | null) => {
   const args = codexLaunchArgv(launchArgs);
   // Strict config rejects this key before Codex 0.154. Leave unknown versions untouched.
@@ -28,12 +24,7 @@ export const codexAppServerArgs = (launchArgs?: string, strictConfigVersion?: st
     (strictConfigVersion != null &&
       parseSemver(strictConfigVersion) !== null &&
       compareSemverVersions(strictConfigVersion, "0.154.0") >= 0);
-  return [
-    "app-server",
-    ...ANALYTICS_OFF,
-    ...(setUnloadDelay ? ["-c", "thread_unload_delay_secs=0"] : []),
-    ...args,
-  ];
+  return ["app-server", ...(setUnloadDelay ? ["-c", "thread_unload_delay_secs=0"] : []), ...args];
 };
 
 interface LaunchArgFilter {
@@ -93,12 +84,8 @@ const omitFeatureEnables = (args: ReadonlyArray<string>, features: ReadonlySet<s
     return !(args[index - 1] === "--enable" && features.has(arg));
   });
 
-export const codexExecLaunchArgs = (launchArgs?: string) => [
-  ...ANALYTICS_OFF,
-  ...omitFeatureEnables(filterLaunchArgs(launchArgs, EXEC_FILTER), EXEC_DISABLED_FEATURES),
-];
+export const codexExecLaunchArgs = (launchArgs?: string) =>
+  omitFeatureEnables(filterLaunchArgs(launchArgs, EXEC_FILTER), EXEC_DISABLED_FEATURES);
 
-export const codexMcpListLaunchArgs = (launchArgs?: string) => [
-  ...ANALYTICS_OFF,
-  ...omitFeatureEnables(filterLaunchArgs(launchArgs, MCP_LIST_FILTER), MCP_LIST_DISABLED_FEATURES),
-];
+export const codexMcpListLaunchArgs = (launchArgs?: string) =>
+  omitFeatureEnables(filterLaunchArgs(launchArgs, MCP_LIST_FILTER), MCP_LIST_DISABLED_FEATURES);

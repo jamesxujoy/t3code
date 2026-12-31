@@ -13,6 +13,7 @@ import * as McpToolkitSupport from "../../testkit/McpToolkitSupport.ts";
 import { CodexProviderCapabilities } from "../orchestration-v2/Adapters/CodexAdapterSupport.ts";
 import * as ProviderAdapterRegistry from "../orchestration-v2/ProviderAdapterRegistry.ts";
 import * as ThreadManagement from "../orchestration-v2/ThreadManagementService.ts";
+import * as HomeProjects from "../homes/HomeProjects.ts";
 import * as ProjectService from "../project/ProjectService.ts";
 import * as ProviderRegistry from "../provider/ProviderRegistry.ts";
 import type * as ServerSettings from "../serverSettings.ts";
@@ -38,7 +39,7 @@ const layer = (
     settings: { defaultModelSelection: { instanceId: codex.instanceId, model: "gpt-5.5" } },
   },
 ) =>
-  Layer.fresh(BotHomes.layer).pipe(
+  Layer.fresh(BotHomes.layer.pipe(Layer.provide(HomeProjects.layer))).pipe(
     Layer.provide(
       Layer.effect(
         ProjectService.ProjectService,

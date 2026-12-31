@@ -69,6 +69,7 @@ import {
   AppWindowIcon,
   ArrowLeftIcon,
   BotIcon,
+  LayersIcon,
   BugIcon,
   ChartNoAxesColumnIcon,
   GiftIcon,
@@ -2048,6 +2049,17 @@ function OpenCommandPaletteDialog(props: {
             ? paletteRouteTarget.threadRef.environmentId
             : null),
       );
+    },
+  });
+
+  actionItems.push({
+    kind: "action",
+    value: "action:spaces",
+    searchTerms: ["spaces", "space", "coordinator", "goal", "projects", "new space"],
+    title: gt`Open spaces`,
+    icon: <LayersIcon className={ITEM_ICON_CLASS} />,
+    run: async () => {
+      await navigate({ to: "/spaces" });
     },
   });
 

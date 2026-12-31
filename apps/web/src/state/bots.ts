@@ -31,6 +31,19 @@ export const botProjectKeysAtom = Atom.make((get) =>
     .join("\n"),
 ).pipe(Atom.withLabel("bot-project-keys"));
 
+/** `botProjectKeysAtom` for the projects that hold a space's main chat. */
+export const spaceProjectKeysAtom = Atom.make((get) =>
+  get(environmentProjects.projectsAtom)
+    .filter((project) =>
+      isBotProject(
+        project,
+        get(serverEnvironment.configValueAtom(project.environmentId))?.spacesRoot,
+      ),
+    )
+    .map((project) => `${project.environmentId}:${project.id}`)
+    .join("\n"),
+).pipe(Atom.withLabel("space-project-keys"));
+
 const botNamesAtom = Atom.family((environmentId: EnvironmentId | null) =>
   Atom.make((get): string =>
     JSON.stringify(

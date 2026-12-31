@@ -7,6 +7,7 @@ import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 
 import * as McpToolkitSupport from "../../testkit/McpToolkitSupport.ts";
+import * as HomeProjects from "../homes/HomeProjects.ts";
 import * as BotHomes from "./BotHomes.ts";
 import * as BotMentions from "./BotMentions.ts";
 
@@ -48,7 +49,10 @@ it.effect("tells the agent how to ask a bot the user mentions, and only then", (
     }).pipe(
       Effect.provide(
         // Fresh: the base already built these for its own data folder.
-        Layer.mergeAll(Layer.fresh(BotHomes.layer), Layer.fresh(BotMentions.layer)).pipe(
+        Layer.mergeAll(
+          Layer.fresh(BotHomes.layer.pipe(Layer.provide(HomeProjects.layer))),
+          Layer.fresh(BotMentions.layer),
+        ).pipe(
           Layer.provideMerge(
             McpToolkitSupport.makeMcpTestBaseLayer({
               name: "bot-mentions",

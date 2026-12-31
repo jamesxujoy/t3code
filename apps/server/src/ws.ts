@@ -316,6 +316,7 @@ import * as ProjectEnrichmentService from "./project/ProjectEnrichmentService.ts
 import * as ProjectService from "./project/ProjectService.ts";
 import { threadWorkspaceRoot } from "./project/threadWorkspaceRoot.ts";
 import * as BotHomes from "./bots/BotHomes.ts";
+import * as Spaces from "./spaces/Spaces.ts";
 import * as ManagedProjectFolders from "./project/ManagedProjectFolders.ts";
 import * as ThreadWorkspaceService from "./project/ThreadWorkspaceService.ts";
 import { mutateProjectWithClone } from "./project/ProjectMutation.ts";
@@ -2304,6 +2305,7 @@ export const layerServerConfigWsRpc = (options: {
       const projectService = yield* ProjectService.ProjectService;
       const managedFolders = yield* ManagedProjectFolders.ManagedProjectFolders;
       const botHomes = yield* BotHomes.BotHomes;
+      const spaces = yield* Spaces.Spaces;
       const serverEnvironment = yield* ServerEnvironment.ServerEnvironment;
       const serverAuth = yield* EnvironmentAuth.EnvironmentAuth;
       const refusedUpdatesRef = yield* ServerSelfUpdate.RefusedUpdates;
@@ -2477,6 +2479,7 @@ export const layerServerConfigWsRpc = (options: {
           }),
           newProjectsRoot: managedFolders.namedProjectsRoot,
           botsRoot: botHomes.root,
+          spacesRoot: spaces.root,
           ...(lastEventLoopStall === undefined ? {} : { lastEventLoopStall }),
           serverTime: DateTime.formatIso(yield* DateTime.now),
         };
@@ -3450,6 +3453,7 @@ const layerWsRpc = (
         const managedFolders = yield* ManagedProjectFolders.ManagedProjectFolders;
         const threadWorkspace = yield* ThreadWorkspaceService.ThreadWorkspaceService;
         const botHomes = yield* BotHomes.BotHomes;
+        const spaces = yield* Spaces.Spaces;
         const threadSearch = yield* ThreadSearch.ThreadSearch;
 
         const providerSessionsV2 = yield* ProviderSessionManager.ProviderSessionManagerV2;
@@ -4686,6 +4690,42 @@ const layerWsRpc = (
               ),
           [WS_METHODS.botsOpenHome]: ({ projectId }) =>
             botHomes
+              .openHome(projectId)
+              .pipe(
+                Effect.mapError(
+                  (cause) =>
+                    new OrchestrationDispatchCommandError({ message: cause.message, cause }),
+                ),
+              ),
+          [WS_METHODS.spacesSubscribe]: (_input) =>
+            spaces
+              .subscribeList()
+              .pipe(
+                Stream.mapError(
+                  (cause) =>
+                    new OrchestrationDispatchCommandError({ message: cause.message, cause }),
+                ),
+              ),
+          [WS_METHODS.spacesCreate]: (input) =>
+            spaces
+              .create(input)
+              .pipe(
+                Effect.mapError(
+                  (cause) =>
+                    new OrchestrationDispatchCommandError({ message: cause.message, cause }),
+                ),
+              ),
+          [WS_METHODS.spacesUpdate]: (input) =>
+            spaces
+              .update(input)
+              .pipe(
+                Effect.mapError(
+                  (cause) =>
+                    new OrchestrationDispatchCommandError({ message: cause.message, cause }),
+                ),
+              ),
+          [WS_METHODS.spacesOpenHome]: ({ projectId }) =>
+            spaces
               .openHome(projectId)
               .pipe(
                 Effect.mapError(

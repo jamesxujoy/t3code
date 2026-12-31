@@ -22,6 +22,7 @@ To work from a [phone or browser](./remote-access.md), keep that computer awake.
 ### Everyday workflow
 
 - [Start, move, group or snooze threads](./thread-sidebar.md)
+- [Spaces: one main chat that hands work to threads](./spaces.md)
 - [Messages, attachments, activity log and rewind](./composer.md)
 - [Permission modes](./permission-modes.md)
 - [Git, diffs, pull requests and issues](./source-control.md)

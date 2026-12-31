@@ -3,7 +3,7 @@ import {
   OPTIONAL_NAVIGATION_ENTRIES,
 } from "@t3tools/client-runtime/navigation-entries";
 import { T, useGT, useLocale, useMessages } from "gt-react";
-import { BotIcon, ChartNoAxesColumnIcon, ChevronDownIcon } from "lucide-react";
+import { BotIcon, ChartNoAxesColumnIcon, ChevronDownIcon, LayersIcon } from "lucide-react";
 import { useHiddenNavigationEntries } from "../../hooks/useHiddenNavigationEntries";
 import { IssueGlyph } from "../issue/issuePresentation";
 import { PullRequestGlyph } from "../pullRequest/pullRequestIcons";
@@ -13,6 +13,7 @@ import { SettingResetButton, SettingsRow } from "./settingsLayout";
 import { useSearchableSetting } from "./settingsSearch";
 
 const NAVIGATION_ENTRY_ICONS = {
+  spaces: LayersIcon,
   bots: BotIcon,
   pullRequests: PullRequestGlyph.pullRequest,
   issues: IssueGlyph.issue,

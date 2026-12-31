@@ -1,4 +1,4 @@
-import { isBotHomeThread } from "@t3tools/shared/botHome";
+import { isMainChatThread } from "@t3tools/shared/botHome";
 import { formatModelSlugName } from "@t3tools/shared/model";
 import { useSharedThreadPullRequestBadge } from "~/state/pullRequests";
 import { useAtomMount, useAtomValue } from "@effect/atom-react";
@@ -2065,7 +2065,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
             {outline && shows("projectIcon") ? projectFavicon : null}
             {draftIndicator}
             {title}
-            {isBotHomeThread(thread) ? (
+            {isMainChatThread(thread) ? (
               <span className="shrink-0 text-xs text-secondary-label">
                 <T>Main chat</T>
               </span>

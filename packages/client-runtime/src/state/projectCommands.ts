@@ -25,6 +25,7 @@ import {
   createEnvironmentCommand,
   createEnvironmentRpcCommand,
   createEnvironmentRpcQueryAtomFamily,
+  createEnvironmentRpcSubscriptionAtomFamily,
 } from "./runtime.ts";
 import { createProject, deleteProject, updateProject } from "../operations/commands.ts";
 import type { EnvironmentRegistry } from "../connection/registry.ts";
@@ -251,6 +252,28 @@ export function createProjectEnvironmentAtoms<R, E>(
     openBotHome: createEnvironmentRpcCommand(runtime, {
       label: "environment-data:bots:open-home",
       tag: WS_METHODS.botsOpenHome,
+      scheduler: projectScheduler,
+      concurrency: { mode: "serial", key: ({ environmentId }) => environmentId },
+    }),
+    spaces: createEnvironmentRpcSubscriptionAtomFamily(runtime, {
+      label: "environment-data:spaces:live",
+      tag: WS_METHODS.spacesSubscribe,
+    }),
+    createSpace: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:spaces:create",
+      tag: WS_METHODS.spacesCreate,
+      scheduler: projectScheduler,
+      concurrency: { mode: "serial", key: ({ environmentId }) => environmentId },
+    }),
+    updateSpace: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:spaces:update",
+      tag: WS_METHODS.spacesUpdate,
+      scheduler: projectScheduler,
+      concurrency: { mode: "serial", key: ({ environmentId }) => environmentId },
+    }),
+    openSpaceHome: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:spaces:open-home",
+      tag: WS_METHODS.spacesOpenHome,
       scheduler: projectScheduler,
       concurrency: { mode: "serial", key: ({ environmentId }) => environmentId },
     }),

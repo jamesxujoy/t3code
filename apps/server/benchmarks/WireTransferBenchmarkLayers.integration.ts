@@ -43,6 +43,8 @@ import * as Stream from "effect/Stream";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
 
 import * as BotHomes from "../src/bots/BotHomes.ts";
+import * as HomeProjects from "../src/homes/HomeProjects.ts";
+import * as Spaces from "../src/spaces/Spaces.ts";
 import * as EnvironmentAuth from "../src/auth/EnvironmentAuth.ts";
 import * as PairingGrantStore from "../src/auth/PairingGrantStore.ts";
 import * as ServerSecretStore from "../src/auth/ServerSecretStore.ts";
@@ -773,7 +775,10 @@ export function makeWireBenchmarkServicesLayer(input: WireBenchmarkServicesInput
 
   return Layer.mergeAll(
     ThreadLaunchService.layer,
-    BotHomes.layer.pipe(Layer.provide(ThreadLaunchService.layer)),
+    Layer.merge(BotHomes.layer, Spaces.layer).pipe(
+      Layer.provide(HomeProjects.layer),
+      Layer.provide(ThreadLaunchService.layer),
+    ),
     layerThreadWorktreeRestore,
     VcsStatusBroadcaster.layer.pipe(
       Layer.provide(

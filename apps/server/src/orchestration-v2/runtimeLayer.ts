@@ -20,6 +20,8 @@ import * as AgentSessionScanner from "../project/AgentSessionScanner.ts";
 import * as ProjectService from "../project/ProjectService.ts";
 import * as ProjectSetupScriptRunner from "../project/ProjectSetupScriptRunner.ts";
 import * as BotHomes from "../bots/BotHomes.ts";
+import * as HomeProjects from "../homes/HomeProjects.ts";
+import * as Spaces from "../spaces/Spaces.ts";
 import * as BotMentions from "../bots/BotMentions.ts";
 import * as ManagedProjectFolders from "../project/ManagedProjectFolders.ts";
 import * as ThreadWorkspaceService from "../project/ThreadWorkspaceService.ts";
@@ -315,7 +317,8 @@ const layerThreadLaunchProvided = ThreadLaunchService.layer.pipe(
     ).pipe(Layer.provideMerge(layerProjectService)),
   ),
 );
-const layerBotHomesProvided = BotHomes.layer.pipe(
+const layerBotsAndSpacesProvided = Layer.merge(BotHomes.layer, Spaces.layer).pipe(
+  Layer.provide(HomeProjects.layer),
   Layer.provide(
     Layer.mergeAll(layerThreadLaunchProvided, layerThreadManagementProvided).pipe(
       Layer.provideMerge(layerProjectService),
@@ -468,7 +471,7 @@ export const layerProduction = Layer.mergeAll(
   WorktreeBranchSync.layer.pipe(Layer.provide(layerThreadManagementProvided)),
   layerCore,
   layerManagedProjectFoldersProvided,
-  layerBotHomesProvided,
+  layerBotsAndSpacesProvided,
   layerThreadLaunchProvided,
   layerThreadImportProvided,
   layerScheduledTaskProvided,

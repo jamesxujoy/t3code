@@ -1,4 +1,4 @@
-import { isBotHomeThread } from "@t3tools/shared/botHome";
+import { isMainChatThread } from "@t3tools/shared/botHome";
 import { scopeThreadRef, scopedThreadKey } from "@t3tools/client-runtime/environment";
 import {
   resolveThreadConnectionStatus,
@@ -1209,28 +1209,27 @@ export function groupSidebarThreadsByProject<
   return folders.filter((folder) => folder.threads.length > 0 || keepEmpty(folder.group));
 }
 
-/** Puts bots' folders before the projects', each with the bot's home thread first. */
-export function placeBotFoldersFirst<
+export type SidebarFolderSection = "space" | "bot" | "project";
+
+/** Puts spaces' folders first, then bots', then projects', each with its main chat first. */
+export function orderFolderSections<
   TGroup,
   TThread extends { readonly id: string; readonly projectId: string },
 >(
   folders: ReadonlyArray<{ group: TGroup; threads: TThread[] }>,
-  isBot: (group: TGroup) => boolean,
-): Array<{ group: TGroup; threads: TThread[]; isBot: boolean }> {
-  const bots = folders
-    .filter((folder) => isBot(folder.group))
-    .map(({ group, threads }) => ({
-      group,
-      threads: [
-        ...threads.filter(isBotHomeThread),
-        ...threads.filter((thread) => !isBotHomeThread(thread)),
-      ],
-      isBot: true,
-    }));
-  const projects = folders
-    .filter((folder) => !isBot(folder.group))
-    .map((folder) => ({ ...folder, isBot: false }));
-  return [...bots, ...projects];
+  sectionOf: (group: TGroup) => SidebarFolderSection,
+): Array<{ group: TGroup; threads: TThread[]; section: SidebarFolderSection }> {
+  const placed = folders.map(({ group, threads }) => ({
+    group,
+    threads: [
+      ...threads.filter(isMainChatThread),
+      ...threads.filter((thread) => !isMainChatThread(thread)),
+    ],
+    section: sectionOf(group),
+  }));
+  return (["space", "bot", "project"] as const).flatMap((section) =>
+    placed.filter((folder) => folder.section === section),
+  );
 }
 
 export type SidebarTopStatusKind =

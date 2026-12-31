@@ -134,6 +134,8 @@ import * as EnvironmentTheme from "./environmentTheme.ts";
 import * as DirectEndpoints from "./environment/DirectEndpoints.ts";
 import * as EnvironmentAuth from "./auth/EnvironmentAuth.ts";
 import * as BotHomes from "./bots/BotHomes.ts";
+import * as HomeProjects from "./homes/HomeProjects.ts";
+import * as Spaces from "./spaces/Spaces.ts";
 import * as ManagedProjectFolders from "./project/ManagedProjectFolders.ts";
 import * as Orchestrator from "./orchestration-v2/Orchestrator.ts";
 import * as PairingGrantStore from "./auth/PairingGrantStore.ts";
@@ -446,7 +448,7 @@ const makeLayerConfigSources = () => {
     ExternalLauncher.layer,
     SessionStore.layer,
     PairingGrantStore.layer,
-    BotHomes.layer,
+    Layer.merge(BotHomes.layer, Spaces.layer).pipe(Layer.provide(HomeProjects.layer)),
     Layer.succeed(
       HostResources.HostResources,
       HostResources.HostResources.of({

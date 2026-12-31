@@ -323,6 +323,14 @@ import {
   OrchestrationV2ThreadLaunchError,
 } from "./orchestrationV2.ts";
 import {
+  SpaceCreateInput,
+  SpaceCreateResult,
+  SpaceList,
+  SpaceOpenHomeInput,
+  SpaceOpenHomeResult,
+  SpaceUpdateInput,
+} from "./space.ts";
+import {
   BotCreateInput,
   BotCreateResult,
   BotOpenHomeInput,
@@ -561,6 +569,10 @@ export const WS_METHODS = {
   projectsCreateNew: "projects.createNew",
   botsCreate: "bots.create",
   botsOpenHome: "bots.openHome",
+  spacesSubscribe: "spaces.subscribe",
+  spacesCreate: "spaces.create",
+  spacesUpdate: "spaces.update",
+  spacesOpenHome: "spaces.openHome",
   projectsCreateFromThread: "projects.createFromThread",
   threadsMoveWorkspace: "threads.moveWorkspace",
 
@@ -1915,6 +1927,30 @@ const WsBotsOpenHomeRpc = Rpc.make(WS_METHODS.botsOpenHome, {
   error: Schema.Union([OrchestrationDispatchCommandError, EnvironmentAuthorizationError]),
 });
 
+const WsSpacesSubscribeRpc = Rpc.make(WS_METHODS.spacesSubscribe, {
+  payload: Schema.Struct({}),
+  success: SpaceList,
+  error: Schema.Union([OrchestrationDispatchCommandError, EnvironmentAuthorizationError]),
+  stream: true,
+});
+
+const WsSpacesCreateRpc = Rpc.make(WS_METHODS.spacesCreate, {
+  payload: SpaceCreateInput,
+  success: SpaceCreateResult,
+  error: Schema.Union([OrchestrationDispatchCommandError, EnvironmentAuthorizationError]),
+});
+
+const WsSpacesUpdateRpc = Rpc.make(WS_METHODS.spacesUpdate, {
+  payload: SpaceUpdateInput,
+  error: Schema.Union([OrchestrationDispatchCommandError, EnvironmentAuthorizationError]),
+});
+
+const WsSpacesOpenHomeRpc = Rpc.make(WS_METHODS.spacesOpenHome, {
+  payload: SpaceOpenHomeInput,
+  success: SpaceOpenHomeResult,
+  error: Schema.Union([OrchestrationDispatchCommandError, EnvironmentAuthorizationError]),
+});
+
 const WsProjectsCreateFromThreadRpc = Rpc.make(WS_METHODS.projectsCreateFromThread, {
   payload: ProjectCreateFromThreadInput,
   success: ProjectCreateFromThreadResult,
@@ -3010,6 +3046,10 @@ export const WsRpcGroup = RpcGroup.make(
   WsProjectsCreateNewRpc,
   WsBotsCreateRpc,
   WsBotsOpenHomeRpc,
+  WsSpacesSubscribeRpc,
+  WsSpacesCreateRpc,
+  WsSpacesUpdateRpc,
+  WsSpacesOpenHomeRpc,
   WsProjectsCreateFromThreadRpc,
   WsThreadsMoveWorkspaceRpc,
   WsProjectsWriteFileRpc,

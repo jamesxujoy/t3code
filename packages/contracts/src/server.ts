@@ -1281,6 +1281,8 @@ export const ServerConfig = Schema.Struct({
   newProjectsRoot: Schema.optionalKey(TrimmedNonEmptyString),
   /** Projects directly in this folder are bots. Absent on servers without them. */
   botsRoot: Schema.optionalKey(TrimmedNonEmptyString),
+  /** Projects directly in this folder hold a space's main chat. Absent on servers without spaces. */
+  spacesRoot: Schema.optionalKey(TrimmedNonEmptyString),
   /**
    * The latest stall long enough to notice, sent only for a few minutes after
    * it. A client that reconnects reads it to say why the host stopped

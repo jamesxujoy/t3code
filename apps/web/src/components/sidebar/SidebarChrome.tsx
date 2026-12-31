@@ -2,6 +2,7 @@ import {
   ArrowLeftIcon,
   ArrowRightIcon,
   BotIcon,
+  LayersIcon,
   ChartNoAxesColumnIcon,
   SettingsIcon,
   GiftIcon,
@@ -273,6 +274,10 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
     closeMobileSidebar();
     void navigate({ to: "/issues", search: readIssueListPreferences() });
   };
+  const handleSpacesClick = () => {
+    closeMobileSidebar();
+    void navigate({ to: "/spaces" });
+  };
   const handleBotsClick = () => {
     closeMobileSidebar();
     void navigate({ to: "/bots" });
@@ -328,6 +333,13 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
             label={gt`Settings`}
             onClick={handleSettingsClick}
           />
+          {!hiddenEntries.includes("spaces") ? (
+            <SidebarUtilityItem
+              icon={<LayersIcon />}
+              label={gt`Spaces`}
+              onClick={handleSpacesClick}
+            />
+          ) : null}
           {!hiddenEntries.includes("bots") ? (
             <SidebarUtilityItem icon={<BotIcon />} label={gt`Bots`} onClick={handleBotsClick} />
           ) : null}

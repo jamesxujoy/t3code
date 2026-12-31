@@ -34,7 +34,7 @@ import {
   type SidebarSection,
   resolveSidebarDropVerb,
   groupSidebarThreadsByProject,
-  placeBotFoldersFirst,
+  orderFolderSections,
   withoutRemovedCheckout,
 } from "./Sidebar.logic";
 import { scopeThreadRef, scopedThreadKey } from "@t3tools/client-runtime/environment";
@@ -968,16 +968,23 @@ describe("resolveSidebarRouteReveal", () => {
   });
 });
 
-it("lists bots before projects, with each bot's home thread first", () => {
+it("lists spaces and bots before projects, with each main chat first", () => {
   const task = { id: "task", projectId: "pm" };
   const home = { id: "bot-home-pm-2", projectId: "pm" };
+  const chat = { id: "space-home-launch-1", projectId: "launch" };
   const folders = [
     { group: "tasks", threads: [{ id: "a", projectId: "tasks" }] },
     { group: "pm", threads: [task, home] },
+    { group: "launch", threads: [chat] },
   ];
-  expect(placeBotFoldersFirst(folders, (group) => group === "pm")).toEqual([
-    { group: "pm", threads: [home, task], isBot: true },
-    { ...folders[0], isBot: false },
+  expect(
+    orderFolderSections(folders, (group) =>
+      group === "pm" ? "bot" : group === "launch" ? "space" : "project",
+    ),
+  ).toEqual([
+    { group: "launch", threads: [chat], section: "space" },
+    { group: "pm", threads: [home, task], section: "bot" },
+    { ...folders[0], section: "project" },
   ]);
 });
 

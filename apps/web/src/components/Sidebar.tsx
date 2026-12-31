@@ -121,7 +121,7 @@ import { isMacPlatform } from "~/lib/utils";
 import { readLocalApi } from "../localApi";
 import { copiedLinkOrigin } from "../shareLinks";
 import { useSidebarPendingFileDropStore } from "../sidebarPendingFileDropStore";
-import { botProjectKeysAtom } from "../state/bots";
+import { botProjectKeysAtom, spaceProjectKeysAtom } from "../state/bots";
 import { CollapsibleSectionHeader } from "./ui/collapsible-section-header";
 import { SidebarFolderDrop } from "./sidebar/SidebarFolderDrop";
 import {
@@ -216,7 +216,8 @@ import { popOutThread } from "../threadPopoutActions";
 import {
   applySidebarThreadDrop,
   groupSidebarThreadsByProject,
-  placeBotFoldersFirst,
+  orderFolderSections,
+  type SidebarFolderSection,
   sidebarFolderExpansionKeys,
   buildBulkTitleRegenerationContextMenuItem,
   buildBulkUnpinContextMenuItem,
@@ -673,19 +674,26 @@ function useSidebarThreads(input: {
     visibleWorkingThreads,
   } = shelves;
   const botProjectKeys = useAtomValue(botProjectKeysAtom).split("\n");
-  const isBotGroup = (group: SidebarProjectSnapshot) =>
-    botProjectKeys.includes(`${group.environmentId}:${group.id}`);
+  const spaceProjectKeys = useAtomValue(spaceProjectKeysAtom).split("\n");
+  const folderSection = (group: SidebarProjectSnapshot): SidebarFolderSection => {
+    const key = `${group.environmentId}:${group.id}`;
+    return spaceProjectKeys.includes(key)
+      ? "space"
+      : botProjectKeys.includes(key)
+        ? "bot"
+        : "project";
+  };
   const projectFolders =
     folderGroups === null
       ? null
-      : placeBotFoldersFirst(
-          // A bot stays listed between its tasks.
+      : orderFolderSections(
+          // A space or bot stays listed between its tasks.
           groupSidebarThreadsByProject(
             folderGroups,
             activeThreads,
-            (group) => keepEmpty(group) || (!group.archived && isBotGroup(group)),
+            (group) => keepEmpty(group) || (!group.archived && folderSection(group) !== "project"),
           ),
-          isBotGroup,
+          folderSection,
         ).map((folder) => {
           const collapsed = !resolveProjectExpanded(
             projectExpandedById,
@@ -699,7 +707,7 @@ function useSidebarThreads(input: {
           const listsAll = showAll || hidden.length === 0;
           return {
             group: folder.group,
-            isBot: folder.isBot,
+            section: folder.section,
             collapsed,
             threads: listsAll
               ? folder.threads
@@ -4416,17 +4424,26 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                         continue;
                       }
                       if (projectFolders !== null && item.marker === "active-placeholder") {
-                        const hasBots = projectFolders.some((folder) => folder.isBot);
+                        const hasSections = projectFolders.some(
+                          (folder) => folder.section !== "project",
+                        );
                         for (const [index, folder] of projectFolders.entries()) {
-                          // Bots come first; without any, the projects need no heading.
-                          if (hasBots && folder.isBot !== projectFolders[index - 1]?.isBot) {
+                          // Without spaces or bots, the projects need no heading.
+                          if (
+                            hasSections &&
+                            folder.section !== projectFolders[index - 1]?.section
+                          ) {
                             items.push(
                               <li
-                                key={folder.isBot ? "bots-heading" : "projects-heading"}
+                                key={`${folder.section}-heading`}
                                 className={cn("mx-0.5 list-none", index > 0 && "mt-3")}
                               >
                                 <CollapsibleSectionHeader>
-                                  {folder.isBot ? gt`Bots` : gt`Projects`}
+                                  {folder.section === "space"
+                                    ? gt`Spaces`
+                                    : folder.section === "bot"
+                                      ? gt`Bots`
+                                      : gt`Projects`}
                                 </CollapsibleSectionHeader>
                               </li>,
                             );
@@ -4440,10 +4457,10 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                               collapsed={folder.collapsed}
                               hiddenThreads={folder.hiddenThreads}
                               onDragProject={manualProjectOrder ? setDraggedProjectKey : undefined}
-                              // Bots and projects are ordered apart.
+                              // Each section is ordered on its own.
                               draggedProject={
                                 projectFolders.find(({ group }) => group === draggedProject)
-                                  ?.isBot === folder.isBot
+                                  ?.section === folder.section
                                   ? draggedProject
                                   : undefined
                               }

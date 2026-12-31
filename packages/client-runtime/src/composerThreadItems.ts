@@ -5,7 +5,11 @@ import { foldSearchQuery, rankSearchItems, scoreThreadSearch } from "@t3tools/sh
 import { fileBasename } from "@t3tools/shared/path";
 
 import type { EnvironmentProject, EnvironmentThreadShell } from "./state/models.ts";
-import type { ThreadOpenLedger, ThreadSearchShell } from "./state/threadSearch.ts";
+import {
+  filterWithoutMovedCopies,
+  type ThreadOpenLedger,
+  type ThreadSearchShell,
+} from "./state/threadSearch.ts";
 import { mSource, msg } from "gt-i18n";
 import type { M } from "gt-i18n";
 
@@ -84,7 +88,7 @@ export function matchComposerProjectItems(
 
 export type ComposerThreadCandidate = ThreadSearchShell &
   Pick<EnvironmentThreadShell, "archivedAt" | "lineage"> &
-  Partial<Pick<EnvironmentThreadShell, "delegatedFrom" | "handoff">>;
+  Partial<Pick<EnvironmentThreadShell, "delegatedFrom" | "handoff" | "movedFrom">>;
 
 export interface ComposerThreadItem {
   readonly id: string;
@@ -92,6 +96,8 @@ export interface ComposerThreadItem {
   readonly thread: ScopedThreadRef;
   readonly label: string;
   readonly description: string;
+  /** Found only by allowing for a typo in the query. */
+  readonly matchedByTypo: boolean;
 }
 
 /**
@@ -123,28 +129,28 @@ export function matchComposerThreadItems(
     shell.environmentId === input.environmentId &&
     shell.lineage.parentThreadId === input.excludeThreadId &&
     shell.latestUserMessageAt !== null;
-  const candidates = input.shells.filter(
+  const candidates = filterWithoutMovedCopies(
+    input.shells,
     (shell) =>
       (shell.environmentId === input.environmentId ||
         input.linkedEnvironments.has(shell.environmentId)) &&
       !(shell.environmentId === input.environmentId && shell.id === input.excludeThreadId) &&
       shell.archivedAt === null &&
-      shell.handoff?.state !== "departed" &&
       shell.delegatedFrom == null &&
       (isListedThreadLineage(shell.lineage) || isOwnSideChat(shell)),
   );
+  const score = (shell: ComposerThreadCandidate, options: { readonly typos: boolean }) =>
+    scoreThreadSearch(query, input.threadOpens.subject(shell, null), input.now, {
+      ...options,
+      picks: false,
+    });
   const lastUsed = (shell: ComposerThreadCandidate) => shell.latestUserMessageAt ?? "";
   const matches =
     query.length === 0
       ? candidates.sort((left, right) =>
           lastUsed(left) < lastUsed(right) ? 1 : lastUsed(left) > lastUsed(right) ? -1 : 0,
         )
-      : rankSearchItems(candidates, (shell, options) =>
-          scoreThreadSearch(query, input.threadOpens.subject(shell, null), input.now, {
-            ...options,
-            picks: false,
-          }),
-        ).map(({ item }) => item);
+      : rankSearchItems(candidates, score).map(({ item }) => item);
   return matches
     .slice(0, input.browse ? COMPOSER_BROWSE_RESULT_LIMIT : COMPOSER_THREAD_RESULT_LIMIT)
     .map((shell) => {
@@ -162,6 +168,7 @@ export function matchComposerThreadItems(
           : machine === undefined
             ? resolve(msg({ context: "noun, search result type" })`Thread`)
             : resolve(msg`Thread on ${{ machine }}`),
+        matchedByTypo: score(shell, { typos: false }) === null,
       };
     });
 }

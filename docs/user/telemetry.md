@@ -1,4 +1,4 @@
-# Product usage data and diagnostics
+# Privacy and telemetry
 
 This build sends no telemetry: no usage events, error reports, connection traces or mobile crash reports. There is no setting to turn it on, and `T3CODE_TELEMETRY_TIER` and `T3CODE_TELEMETRY_ENABLED` have no effect. If you connect an official T3 Code app to this server, its settings show this server's telemetry as locked at Off. An official app or server still follows its own telemetry setting.
 

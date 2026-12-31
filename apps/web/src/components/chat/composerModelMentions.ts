@@ -26,7 +26,10 @@ export function matchComposerModelItems(input: {
 
   const matches =
     input.browse && input.query.trim() === ""
-      ? candidates
+      ? candidates.map((candidate) => ({
+          candidate,
+          searchText: `${candidate.option.name} ${candidate.option.slug}`.toLowerCase(),
+        }))
       : rankComposerModelMentions(candidates, input.query, ({ entry, option }) => ({
           name: option.name,
           slug: option.slug,
@@ -35,7 +38,7 @@ export function matchComposerModelItems(input: {
           driverKind: entry.driverKind,
           providerDisplayName: entry.displayName,
         }));
-  return matches.map(({ entry, option }) => ({
+  return matches.map(({ candidate: { entry, option }, searchText }) => ({
     id: `model:${entry.instanceId}:${option.slug}`,
     type: "model",
     instanceId: entry.instanceId,
@@ -46,5 +49,6 @@ export function matchComposerModelItems(input: {
     acpRegistryIconUrl: entry.acpRegistryIconUrl,
     label: getDisplayModelName(option),
     description: option.subProvider ?? entry.displayName,
+    modelSearchText: searchText,
   }));
 }

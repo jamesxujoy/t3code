@@ -12,6 +12,7 @@ import {
   goBackInActiveStack,
   openNewChatWithDraft,
   openTabDetail,
+  openThreadArrangement,
   toggleActiveInspector,
   toggleActiveSidebar,
 } from "../../navigation/rootNavigation.ts";
@@ -19,7 +20,7 @@ import { subscribeTabSplitLayout } from "../../navigation/splitView.ts";
 import { beginNewChat } from "../../state/newChat.ts";
 import { environmentThreadShells } from "../../state/threads.ts";
 import { useCopiedLinkOrigin } from "../../state/shareLinks.ts";
-import { copyText, hideToast, setHardwareKeyboardCommands, showToast } from "../../ui/uikit.ts";
+import { copyText, setHardwareKeyboardCommands, showToast } from "../../ui/uikit.ts";
 import {
   commandPaletteOpenAtom,
   handleCommandPaletteKey,
@@ -86,6 +87,7 @@ export function HardwareKeyboardCommandProvider() {
     const commands = new Set<HardwareKeyboardCommand>(getRegisteredHardwareKeyboardCommands());
     commands.add("commandPalette");
     commands.add("newTask");
+    commands.add("arrangeThreads");
     if (
       activeRoute.name !== "Chats" &&
       activeRoute.name !== "OverflowChats" &&
@@ -125,19 +127,24 @@ export function HardwareKeyboardCommandProvider() {
       if (command === "copyThreadReference") {
         if (copyTarget === null) return;
         copyText(copyTarget.value);
-        showToast({
+        const dismiss = showToast({
           message: copyTarget.successTitle,
           actionTitle: "",
           onAction: () => {},
           onDismiss: () => {},
         });
-        setTimeout(() => hideToast(), 2_500);
+        setTimeout(dismiss, 2_500);
         return;
       }
 
       if (command === "newTask") {
         beginNewChat();
         openNewChatWithDraft();
+        return;
+      }
+
+      if (command === "arrangeThreads") {
+        openThreadArrangement();
         return;
       }
 

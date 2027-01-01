@@ -10,6 +10,9 @@ name: Fork release
 #
 # Only the Windows x64 desktop app is released unless more is ticked.
 #
+# A preview is a prerelease for trying a branch: only what is ticked is built, it
+# has no update feed, and installed apps never update to it.
+#
 # Everything here runs on GitHub-hosted runners without secrets. Builds are
 # unsigned unless the secrets release-desktop.yml names are added.
 
@@ -37,6 +40,11 @@ on:
         type: boolean
       macos:
         description: "Include macOS (GitHub's Mac runners can be unavailable, which stops the release)"
+        required: false
+        default: false
+        type: boolean
+      preview:
+        description: "Prerelease of this branch with only what is ticked, which no installed app updates to"
         required: false
         default: false
         type: boolean
@@ -70,6 +78,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           REQUESTED: ${{ inputs.version }}
+          PREVIEW: ${{ inputs.preview }}
         run: |
           set -euo pipefail
           released="$(gh api "repos/$GH_REPO/releases?per_page=100" \
@@ -89,6 +98,9 @@ jobs:
             echo "::error::$version is older than $newest, so nothing would update to it."
             exit 1
           fi
+          if [[ "$PREVIEW" == "true" ]]; then
+            version="$version-preview.$(date -u +%Y%m%d).$GITHUB_RUN_NUMBER"
+          fi
           echo "Releasing v$version"
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
@@ -104,10 +116,11 @@ jobs:
           WINDOWS_ARM64: ${{ inputs.windows_arm64 }}
           LINUX: ${{ inputs.linux }}
           MACOS: ${{ inputs.macos }}
+          PREVIEW: ${{ inputs.preview }}
         run: |
           builds="$(jq -nc \
             --argjson cli "$CLI" --argjson winArm "$WINDOWS_ARM64" \
-            --argjson linux "$LINUX" --argjson mac "$MACOS" '
+            --argjson linux "$LINUX" --argjson mac "$MACOS" --argjson preview "$PREVIEW" '
             def linux($arch; $runner; $rust):
               {label: "Linux \($arch)", runner: $runner, platform: "linux", target: "AppImage",
                arch: $arch, rust_target: "\($rust)-unknown-linux-gnu", resource_key: "linux-\($arch)",
@@ -119,15 +132,20 @@ jobs:
             def mac($arch; $rust; $archive):
               {label: "macOS \($arch)", runner: "macos-26", platform: "mac", target: "dmg",
                arch: $arch, rust_target: "\($rust)-apple-darwin", resource_key: "darwin-\($arch)",
-               cli_archive: $archive, desktop: true};
+               cli_archive: $archive, desktop: true,
+               launch_check: ($arch == "arm64")};
             [
-              win("x64"; "windows-2025"; "x86_64"),
-              linux("x64"; "ubuntu-24.04"; "x86_64"),
+              (select($preview | not) | win("x64"; "windows-2025"; "x86_64")),
+              (select(($preview | not) or $linux) | linux("x64"; "ubuntu-24.04"; "x86_64")),
               (select($winArm) | win("arm64"; "windows-11-arm"; "aarch64")),
               (select($winArm or $linux) | linux("arm64"; "ubuntu-24.04-arm"; "aarch64")),
               (select($mac) | mac("arm64"; "aarch64"; $cli), mac("x64"; "x86_64"; false))
             ]')"
           jq . <<<"$builds"
+          if [[ "$builds" == "[]" ]]; then
+            echo "::error::A preview builds only what is ticked, and nothing is."
+            exit 1
+          fi
           echo "builds=$builds" >> "$GITHUB_OUTPUT"
 
   build_bundle:
@@ -185,7 +203,7 @@ jobs:
     with:
       version: ${{ needs.version.outputs.version }}
       ref: ${{ github.sha }}
-      release_channel: stable
+      release_channel: ${{ inputs.preview && 'preview' || 'stable' }}
       relay_client_tracing: false
       # Empty values leave T3 Connect out of the build.
       clerk_publishable_key: ""
@@ -202,6 +220,7 @@ jobs:
       resource_key: ${{ matrix.resource_key }}
       cli_archive: ${{ matrix.cli_archive }}
       desktop: ${{ matrix.desktop }}
+      launch_check: ${{ matrix.launch_check || false }}
 
   # Runs project code, so it holds no write token; `publish` runs none.
   assemble:
@@ -240,6 +259,7 @@ jobs:
           path: release-assets
 
       - name: Merge updater manifests
+        if: ${{ !inputs.preview }}
         run: node scripts/merge-release-update-manifests.ts ${{ !inputs.macos && '--without-macos' || '' }} ${{ !inputs.windows_arm64 && '--windows-x64-only' || '' }} release-assets
 
       - name: Drop build metadata
@@ -281,8 +301,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           TAG: v${{ needs.version.outputs.version }}
+          PREVIEW: ${{ inputs.preview }}
         run: |
           set -euo pipefail
           gh release create "$TAG" --draft --target "$GITHUB_SHA" --title "T3 Code $TAG" \
             --notes "Built from $GITHUB_SHA." release-assets/*
-          gh release edit "$TAG" --draft=false --latest
+          if [[ "$PREVIEW" == "true" ]]; then
+            gh release edit "$TAG" --draft=false --prerelease --latest=false
+          else
+            gh release edit "$TAG" --draft=false --latest
+          fi
